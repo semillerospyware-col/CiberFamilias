@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de diseño (sistema Geist, estilo nextjs.org).
+ * Oscuro por defecto; claro con prefers-color-scheme: light.
+ */
+:root {
+  color-scheme: dark;
+
+  --ds-background: #000000;
+  --ds-background-2: #0a0a0a;
+  --ds-gray-100: #111111;
+  --ds-gray-200: #1a1a1a;
+  --ds-gray-300: #282828;
+  --ds-gray-400: #333333;
+  --ds-gray-500: #444444;
+  --ds-gray-600: #5a5a5a;
+  --ds-gray-700: #8f8f8f;
+  --ds-gray-800: #7d7d7d;
+  --ds-gray-900: #a1a1a1;
+  --ds-gray-1000: #ededed;
+  --ds-accent: #3291ff;
+  --ds-success: #45d483;
+  --ds-error: #ff4d4d;
+  --ds-warning: #f5a524;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --ds-background: #ffffff;
+    --ds-background-2: #fafafa;
+    --ds-gray-100: #fafafa;
+    --ds-gray-200: #f2f2f2;
+    --ds-gray-300: #ebebeb;
+    --ds-gray-400: #eaeaea;
+    --ds-gray-500: #d4d4d4;
+    --ds-gray-600: #a8a8a8;
+    --ds-gray-700: #8f8f8f;
+    --ds-gray-800: #7d7d7d;
+    --ds-gray-900: #666666;
+    --ds-gray-1000: #171717;
+    --ds-accent: #0070f3;
+    --ds-success: #0a7a32;
+    --ds-error: #e00000;
+    --ds-warning: #b25e00;
+  }
+}
+
+@theme inline {
+  /* Reemplaza la escala gris por la de Geist (100…1000). */
+  --color-gray-*: initial;
+  --color-gray-100: var(--ds-gray-100);
+  --color-gray-200: var(--ds-gray-200);
+  --color-gray-300: var(--ds-gray-300);
+  --color-gray-400: var(--ds-gray-400);
+  --color-gray-500: var(--ds-gray-500);
+  --color-gray-600: var(--ds-gray-600);
+  --color-gray-700: var(--ds-gray-700);
+  --color-gray-800: var(--ds-gray-800);
+  --color-gray-900: var(--ds-gray-900);
+  --color-gray-1000: var(--ds-gray-1000);
+
+  --color-background: var(--ds-background);
+  --color-background-2: var(--ds-background-2);
+  --color-foreground: var(--ds-gray-1000);
+  --color-accent: var(--ds-accent);
+  --color-success: var(--ds-success);
+  --color-error: var(--ds-error);
+  --color-warning: var(--ds-warning);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --shadow-menu: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--ds-background);
+    color: var(--ds-gray-1000);
+    font-family: var(--font-sans);
+    font-feature-settings:
+      "liga" 1,
+      "calt" 1;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--ds-accent) 35%, transparent);
+  }
+
+  /* Foco visible: contorno azul de 2px con separación de 2px. */
+  :focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Cuadrícula de guías discontinuas del hero (sin JS, decorativa). */
+@utility bg-guides {
+  --guide-size: 64px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    mask-composite: intersect;
+    -webkit-mask-composite: source-in;
+  }
+
+  /* Líneas verticales discontinuas */
+  &::before {
+    background-image: linear-gradient(to right, var(--ds-gray-400) 1px, transparent 1px);
+    background-size: var(--guide-size) 100%;
+    mask-image:
+      repeating-linear-gradient(to bottom, #000 0 4px, transparent 4px 8px),
+      radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+  }
+
+  /* Líneas horizontales discontinuas */
+  &::after {
+    background-image: linear-gradient(to bottom, var(--ds-gray-400) 1px, transparent 1px);
+    background-size: 100% var(--guide-size);
+    mask-image:
+      repeating-linear-gradient(to right, #000 0 4px, transparent 4px 8px),
+      radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+  }
+}
+
+/* Título grande con tracking cerrado */
+@utility text-hero {
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+
+  @media (width >= 48rem) {
+    font-size: 4rem;
+  }
+}
+
+@utility text-heading {
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+
+  @media (width >= 48rem) {
+    font-size: 2.5rem;
+  }
+}
+
+@utility text-subheading {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+/* Animación del skeleton */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@utility animate-skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}

@@ -1,0 +1,19 @@
+# Override de desarrollo: la web corre `pnpm dev` dentro del contenedor con el código montado (HMR).
+#   docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
+services:
+  web:
+    build:
+      target: dev
+    image: ciberfamilias-web:dev
+    command: ["pnpm", "dev", "--hostname", "0.0.0.0"]
+    environment:
+      NODE_ENV: development
+      # En Windows/macOS los eventos del sistema de archivos no cruzan el bind mount: se sondean.
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+      - /app/.next
+    healthcheck:
+      start_period: 60s

@@ -1,0 +1,8 @@
+# Secretos locales (se generan con node supabase/scripts/generar-claves.mjs)
+.env
+web/.env*.local
+
+# Dependencias y builds
+node_modules/
+web/.next/
+*.tsbuildinfo
