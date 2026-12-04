@@ -12,9 +12,9 @@
 begin;
 
 -- Línea base: la BD puede traer ya usuarios (p. ej. los demo de seed-users).
-select set_config('test.base_students', (select count(*) from public.profiles where role = 'student')::text, false),
-       set_config('test.base_guardians', (select count(*) from public.profiles where role = 'guardian')::text, false),
-       set_config('test.base_profiles', (select count(*) from public.profiles)::text, false);
+select set_config('test.base_estudiantes', (select count(*) from public.perfiles where rol = 'estudiante')::text, false),
+       set_config('test.base_acudientes', (select count(*) from public.perfiles where rol = 'acudiente')::text, false),
+       set_config('test.base_perfiles', (select count(*) from public.perfiles)::text, false);
 
 -- Usuarios de prueba (ids fijos)
 \set est1 '11111111-1111-1111-1111-111111111111'
@@ -28,93 +28,93 @@ select set_config('test.est1', :'est1', false), set_config('test.est2', :'est2',
        set_config('test.rar', :'rar', false);
 
 -- -----------------------------------------------------------------------------
--- 1. Trigger handle_new_user
+-- 1. Trigger crear_perfil_nuevo_usuario
 -- -----------------------------------------------------------------------------
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
   (:'est1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'est1@prueba.local',
-   '{"full_name":"Ana Estudiante","role":"student","grade":"11"}', now(), now()),
+   '{"nombre_completo":"Ana Estudiante","rol":"estudiante","grado":"11"}', now(), now()),
   (:'est2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'est2@prueba.local',
-   '{"full_name":"Beto Estudiante","role":"student","grade":10}', now(), now()),
+   '{"nombre_completo":"Beto Estudiante","rol":"estudiante","grado":10}', now(), now()),
   (:'doc',  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'docente@prueba.local',
-   '{"full_name":"Carla Docente","role":"teacher"}', now(), now()),
+   '{"nombre_completo":"Carla Docente","rol":"docente"}', now(), now()),
   (:'pad',  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'padre@prueba.local',
-   '{"full_name":"Diego Padre","role":"guardian","grade":"11"}', now(), now()),
+   '{"nombre_completo":"Diego Padre","rol":"acudiente","grado":"11"}', now(), now()),
   (:'rar',  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sin.nombre@prueba.local',
-   '{"role":"admin","grade":"9"}', now(), now());
+   '{"rol":"administrador","grado":"9"}', now(), now());
 
 do $$
 declare r record;
 begin
-  select * into r from public.profiles where id = current_setting('test.est1')::uuid;
-  if r is null or r.full_name <> 'Ana Estudiante' or r.role <> 'student' or r.grade <> 11 then
+  select * into r from public.perfiles where id = current_setting('test.est1')::uuid;
+  if r is null or r.nombre_completo <> 'Ana Estudiante' or r.rol <> 'estudiante' or r.grado <> 11 then
     raise exception 'FALLO: perfil de est1 incorrecto: %', r;
   end if;
-  select * into r from public.profiles where id = current_setting('test.est2')::uuid;
-  if r.grade <> 10 then raise exception 'FALLO: grado numérico en metadatos no se guardó: %', r; end if;
-  select * into r from public.profiles where id = current_setting('test.doc')::uuid;
-  if r.role <> 'student' then raise exception 'FALLO: role teacher desde metadatos debió quedar student: %', r; end if;
-  select * into r from public.profiles where id = current_setting('test.pad')::uuid;
-  if r.role <> 'guardian' or r.grade is not null then raise exception 'FALLO: perfil de padre incorrecto: %', r; end if;
-  select * into r from public.profiles where id = current_setting('test.rar')::uuid;
-  if r.role <> 'student' or r.grade is not null or r.full_name <> 'sin.nombre' then
+  select * into r from public.perfiles where id = current_setting('test.est2')::uuid;
+  if r.grado <> 10 then raise exception 'FALLO: grado numérico en metadatos no se guardó: %', r; end if;
+  select * into r from public.perfiles where id = current_setting('test.doc')::uuid;
+  if r.rol <> 'estudiante' then raise exception 'FALLO: rol docente desde metadatos debió quedar estudiante: %', r; end if;
+  select * into r from public.perfiles where id = current_setting('test.pad')::uuid;
+  if r.rol <> 'acudiente' or r.grado is not null then raise exception 'FALLO: perfil de padre incorrecto: %', r; end if;
+  select * into r from public.perfiles where id = current_setting('test.rar')::uuid;
+  if r.rol <> 'estudiante' or r.grado is not null or r.nombre_completo <> 'sin.nombre' then
     raise exception 'FALLO: perfil con metadatos raros incorrecto: %', r;
   end if;
-  raise notice 'OK: handle_new_user crea perfiles (role solo student|guardian, grado validado, nombre por defecto)';
+  raise notice 'OK: crear_perfil_nuevo_usuario crea perfiles (rol solo estudiante|acudiente, grado validado, nombre por defecto)';
 end $$;
 
 -- El script de infra promueve al docente con service_role
 set local role service_role;
-update public.profiles set role = 'teacher' where id = :'doc';
+update public.perfiles set rol = 'docente' where id = :'doc';
 reset role;
 do $$ begin
-  if (select role from public.profiles where id = current_setting('test.doc')::uuid) <> 'teacher' then
+  if (select rol from public.perfiles where id = current_setting('test.doc')::uuid) <> 'docente' then
     raise exception 'FALLO: service_role no pudo cambiar el rol';
   end if;
-  raise notice 'OK: service_role puede asignar el rol teacher';
+  raise notice 'OK: service_role puede asignar el rol docente';
 end $$;
 
 -- Datos de referencia (como postgres): actividades e ids de opciones correctas/incorrectas
-select a.id as quiz_id from activities a where a.title = 'Cazador de phishing' \gset
-select a.id as ws_id from activities a where a.title = 'Sopa de letras: huella digital' \gset
-select a.id as tf_id from activities a where a.title = 'Verdadero o falso: biometría' \gset
-select q.id as q1, (select o.id from question_options o where o.question_id = q.id and o.is_correct) as q1_ok
-  from questions q where q.activity_id = :'quiz_id' and q.position = 1 \gset
-select q.id as q2, (select o.id from question_options o where o.question_id = q.id and not o.is_correct limit 1) as q2_bad
-  from questions q where q.activity_id = :'quiz_id' and q.position = 2 \gset
-select q.id as q4, (select o.id from question_options o where o.question_id = q.id and o.is_correct) as q4_ok
-  from questions q where q.activity_id = :'quiz_id' and q.position = 4 \gset
-select q.id as q3_any_option from question_options q
-  join questions qq on qq.id = q.question_id where qq.activity_id = :'quiz_id' and qq.position = 3 limit 1 \gset
+select a.id as cuestionario_id from public.actividades a where a.titulo = 'Cazador de phishing' \gset
+select a.id as sopa_id from public.actividades a where a.titulo = 'Sopa de letras: huella digital' \gset
+select a.id as vf_id from public.actividades a where a.titulo = 'Verdadero o falso: biometría' \gset
+select p.id as p1, (select o.id from public.opciones_pregunta o where o.pregunta_id = p.id and o.es_correcta) as p1_ok
+  from public.preguntas p where p.actividad_id = :'cuestionario_id' and p.posicion = 1 \gset
+select p.id as p2, (select o.id from public.opciones_pregunta o where o.pregunta_id = p.id and not o.es_correcta limit 1) as p2_mal
+  from public.preguntas p where p.actividad_id = :'cuestionario_id' and p.posicion = 2 \gset
+select p.id as p4, (select o.id from public.opciones_pregunta o where o.pregunta_id = p.id and o.es_correcta) as p4_ok
+  from public.preguntas p where p.actividad_id = :'cuestionario_id' and p.posicion = 4 \gset
+select o.id as p3_cualquier_opcion from public.opciones_pregunta o
+  join public.preguntas pp on pp.id = o.pregunta_id where pp.actividad_id = :'cuestionario_id' and pp.posicion = 3 limit 1 \gset
 
-select set_config('test.quiz_id', :'quiz_id', false), set_config('test.ws_id', :'ws_id', false),
-       set_config('test.tf_id', :'tf_id', false);
+select set_config('test.cuestionario_id', :'cuestionario_id', false), set_config('test.sopa_id', :'sopa_id', false),
+       set_config('test.vf_id', :'vf_id', false);
 
 -- -----------------------------------------------------------------------------
--- 2. anon: lee contenido publicado, pero no is_correct
+-- 2. anon: lee contenido publicado, pero no es_correcta
 -- -----------------------------------------------------------------------------
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 do $$ begin
-  if (select count(*) from public.courses) <> 2 then raise exception 'FALLO: anon no ve los 2 cursos'; end if;
-  if (select count(*) from public.lessons) = 0 then raise exception 'FALLO: anon no ve lecciones'; end if;
-  perform id, question_id, position, label from public.question_options limit 1;
-  if not found then raise exception 'FALLO: anon no ve columnas permitidas de question_options'; end if;
+  if (select count(*) from public.cursos) <> 2 then raise exception 'FALLO: anon no ve los 2 cursos'; end if;
+  if (select count(*) from public.lecciones) = 0 then raise exception 'FALLO: anon no ve lecciones'; end if;
+  perform id, pregunta_id, posicion, texto from public.opciones_pregunta limit 1;
+  if not found then raise exception 'FALLO: anon no ve columnas permitidas de opciones_pregunta'; end if;
   raise notice 'OK: anon lee contenido publicado';
 end $$;
 do $$ begin
-  perform is_correct from public.question_options limit 1;
-  raise exception 'FALLO: anon pudo leer is_correct';
-exception when insufficient_privilege then raise notice 'OK: anon no puede leer question_options.is_correct';
+  perform es_correcta from public.opciones_pregunta limit 1;
+  raise exception 'FALLO: anon pudo leer es_correcta';
+exception when insufficient_privilege then raise notice 'OK: anon no puede leer opciones_pregunta.es_correcta';
 end $$;
 do $$ begin
-  perform public.submit_activity_attempt(current_setting('test.quiz_id')::uuid, '{}'::jsonb, 10);
+  perform public.enviar_intento_actividad(current_setting('test.cuestionario_id')::uuid, '{}'::jsonb, 10);
   raise exception 'FALLO: anon pudo enviar un intento';
-exception when insufficient_privilege then raise notice 'OK: anon no puede ejecutar submit_activity_attempt';
+exception when insufficient_privilege then raise notice 'OK: anon no puede ejecutar enviar_intento_actividad';
 end $$;
 do $$ begin
-  perform 1 from public.profiles limit 1;
-  raise exception 'FALLO: anon pudo leer profiles';
-exception when insufficient_privilege then raise notice 'OK: anon no puede leer profiles';
+  perform 1 from public.perfiles limit 1;
+  raise exception 'FALLO: anon pudo leer perfiles';
+exception when insufficient_privilege then raise notice 'OK: anon no puede leer perfiles';
 end $$;
 reset role;
 
@@ -125,200 +125,200 @@ select set_config('request.jwt.claims', json_build_object('sub', :'est1', 'role'
 set local role authenticated;
 
 do $$ begin
-  if (select count(*) from public.courses) <> 2 then raise exception 'FALLO: estudiante no ve cursos'; end if;
+  if (select count(*) from public.cursos) <> 2 then raise exception 'FALLO: estudiante no ve cursos'; end if;
   raise notice 'OK: estudiante lee cursos';
 end $$;
 do $$ begin
-  perform is_correct from public.question_options limit 1;
-  raise exception 'FALLO: estudiante pudo leer is_correct';
-exception when insufficient_privilege then raise notice 'OK: estudiante no puede leer is_correct';
+  perform es_correcta from public.opciones_pregunta limit 1;
+  raise exception 'FALLO: estudiante pudo leer es_correcta';
+exception when insufficient_privilege then raise notice 'OK: estudiante no puede leer es_correcta';
 end $$;
 do $$ begin
-  perform * from public.question_options limit 1;
-  raise exception 'FALLO: select * sobre question_options no debería funcionar';
-exception when insufficient_privilege then raise notice 'OK: select * sobre question_options es rechazado (hay que listar columnas)';
+  perform * from public.opciones_pregunta limit 1;
+  raise exception 'FALLO: select * sobre opciones_pregunta no debería funcionar';
+exception when insufficient_privilege then raise notice 'OK: select * sobre opciones_pregunta es rechazado (hay que listar columnas)';
 end $$;
 
--- 3a. Quiz: Q1 correcta, Q2 incorrecta, Q3 opción de otra pregunta (inválida), Q4 correcta (UUID en mayúsculas)
-select public.submit_activity_attempt(
-  :'quiz_id',
-  json_build_object('answers', json_build_array(
-    json_build_object('question_id', :'q1', 'option_id', :'q1_ok'),
-    json_build_object('question_id', :'q2', 'option_id', :'q2_bad'),
-    json_build_object('question_id', :'q2', 'option_id', :'q1_ok'),
-    json_build_object('question_id', upper(:'q4'), 'option_id', upper(:'q4_ok')),
+-- 3a. Cuestionario: P1 correcta, P2 incorrecta, P3 opción de otra pregunta (inválida), P4 correcta (UUID en mayúsculas)
+select public.enviar_intento_actividad(
+  :'cuestionario_id',
+  json_build_object('respuestas', json_build_array(
+    json_build_object('pregunta_id', :'p1', 'opcion_id', :'p1_ok'),
+    json_build_object('pregunta_id', :'p2', 'opcion_id', :'p2_mal'),
+    json_build_object('pregunta_id', :'p2', 'opcion_id', :'p1_ok'),
+    json_build_object('pregunta_id', upper(:'p4'), 'opcion_id', upper(:'p4_ok')),
     'basura'
   ))::jsonb,
-  95) as quiz_result \gset
-select set_config('test.quiz_result', :'quiz_result', false);
+  95) as resultado_cuestionario \gset
+select set_config('test.resultado_cuestionario', :'resultado_cuestionario', false);
 do $$
-declare r jsonb := current_setting('test.quiz_result')::jsonb;
+declare r jsonb := current_setting('test.resultado_cuestionario')::jsonb;
 begin
-  if (r->>'score')::int <> 50 or (r->>'correct_count')::int <> 2 or (r->>'total_count')::int <> 4
-     or (r->>'passed')::boolean is distinct from false
-     or jsonb_array_length(r->'feedback') <> 4
-     or r->>'attempt_id' is null then
-    raise exception 'FALLO: resultado del quiz inesperado: %', r;
+  if (r->>'puntaje')::int <> 50 or (r->>'correctas')::int <> 2 or (r->>'total')::int <> 4
+     or (r->>'aprobado')::boolean is distinct from false
+     or jsonb_array_length(r->'retroalimentacion') <> 4
+     or r->>'intento_id' is null then
+    raise exception 'FALLO: resultado del cuestionario inesperado: %', r;
   end if;
-  if exists (select 1 from jsonb_array_elements(r->'feedback') f
-             where not (f ? 'question_id' and f ? 'correct' and f ? 'correct_option_id' and f ? 'explanation')
-                or f->>'correct_option_id' is null or f->>'explanation' is null) then
-    raise exception 'FALLO: feedback con formato incorrecto: %', r->'feedback';
+  if exists (select 1 from jsonb_array_elements(r->'retroalimentacion') f
+             where not (f ? 'pregunta_id' and f ? 'correcta' and f ? 'opcion_correcta_id' and f ? 'explicacion')
+                or f->>'opcion_correcta_id' is null or f->>'explicacion' is null) then
+    raise exception 'FALLO: retroalimentacion con formato incorrecto: %', r->'retroalimentacion';
   end if;
-  if (r->'feedback'->0->>'correct')::boolean is not true or (r->'feedback'->2->>'correct')::boolean is not false then
-    raise exception 'FALLO: corrección por pregunta incorrecta: %', r->'feedback';
+  if (r->'retroalimentacion'->0->>'correcta')::boolean is not true or (r->'retroalimentacion'->2->>'correcta')::boolean is not false then
+    raise exception 'FALLO: corrección por pregunta incorrecta: %', r->'retroalimentacion';
   end if;
-  if (select count(*) from public.attempt_answers where attempt_id = (r->>'attempt_id')::uuid) <> 4 then
+  if (select count(*) from public.respuestas_intento where intento_id = (r->>'intento_id')::uuid) <> 4 then
     raise exception 'FALLO: no se guardaron las 4 respuestas';
   end if;
-  raise notice 'OK: quiz calificado en BD (50 %%, 2/4, sin responder = incorrecta): %', r;
+  raise notice 'OK: cuestionario calificado en BD (50 %%, 2/4, sin responder = incorrecta): %', r;
 end $$;
-select set_config('test.est1_attempt', (:'quiz_result'::jsonb)->>'attempt_id', false);
+select set_config('test.intento_est1', (:'resultado_cuestionario'::jsonb)->>'intento_id', false);
 
 -- 3b. Sopa de letras: 3 válidas de 7 (normaliza mayúsculas/acentos/espacios, ignora repetidas e inexistentes)
 do $$
 declare r jsonb;
 begin
-  r := public.submit_activity_attempt(current_setting('test.ws_id')::uuid,
-        '{"found_words":["huella"," Perfil ","ubicación","NOEXISTE","HUELLA", 7]}'::jsonb, 120);
-  if (r->>'score')::int <> 43 or (r->>'correct_count')::int <> 3 or (r->>'total_count')::int <> 7
-     or (r->>'passed')::boolean or r->'feedback' <> '[]'::jsonb then
+  r := public.enviar_intento_actividad(current_setting('test.sopa_id')::uuid,
+        '{"palabras_encontradas":["huella"," Perfil ","ubicación","NOEXISTE","HUELLA", 7]}'::jsonb, 120);
+  if (r->>'puntaje')::int <> 43 or (r->>'correctas')::int <> 3 or (r->>'total')::int <> 7
+     or (r->>'aprobado')::boolean or r->'retroalimentacion' <> '[]'::jsonb then
     raise exception 'FALLO: sopa de letras parcial inesperada: %', r;
   end if;
-  r := public.submit_activity_attempt(current_setting('test.ws_id')::uuid,
-        '{"found_words":["HUELLA","PERFIL","COOKIES","PRIVACIDAD","ETIQUETA","UBICACION","HISTORIAL"]}'::jsonb, 60);
-  if (r->>'score')::int <> 100 or not (r->>'passed')::boolean then
+  r := public.enviar_intento_actividad(current_setting('test.sopa_id')::uuid,
+        '{"palabras_encontradas":["HUELLA","PERFIL","COOKIES","PRIVACIDAD","ETIQUETA","UBICACION","HISTORIAL"]}'::jsonb, 60);
+  if (r->>'puntaje')::int <> 100 or not (r->>'aprobado')::boolean then
     raise exception 'FALLO: sopa de letras completa inesperada: %', r;
   end if;
-  raise notice 'OK: word_search calificado (3/7 = 43, 7/7 = 100 aprobado)';
+  raise notice 'OK: sopa_letras calificada (3/7 = 43, 7/7 = 100 aprobado)';
 end $$;
 
 -- 3c. Verdadero/falso sin respuestas: 0 %, todas incorrectas
 do $$
 declare r jsonb;
 begin
-  r := public.submit_activity_attempt(current_setting('test.tf_id')::uuid, '{"answers":[]}'::jsonb, 5);
-  if (r->>'score')::int <> 0 or (r->>'total_count')::int <> 3 or jsonb_array_length(r->'feedback') <> 3 then
-    raise exception 'FALLO: true_false vacío inesperado: %', r;
+  r := public.enviar_intento_actividad(current_setting('test.vf_id')::uuid, '{"respuestas":[]}'::jsonb, 5);
+  if (r->>'puntaje')::int <> 0 or (r->>'total')::int <> 3 or jsonb_array_length(r->'retroalimentacion') <> 3 then
+    raise exception 'FALLO: verdadero_falso vacío inesperado: %', r;
   end if;
-  raise notice 'OK: true_false sin respuestas = 0 %%';
+  raise notice 'OK: verdadero_falso sin respuestas = 0 %%';
 end $$;
 
 -- 3d. Errores de validación
 do $$ begin
-  perform public.submit_activity_attempt(current_setting('test.quiz_id')::uuid, '{}'::jsonb, 99999);
+  perform public.enviar_intento_actividad(current_setting('test.cuestionario_id')::uuid, '{}'::jsonb, 99999);
   raise exception 'FALLO: duración fuera de rango aceptada';
 exception when sqlstate '22023' then raise notice 'OK: duración fuera de 0..14400 → 22023';
 end $$;
 do $$ begin
-  perform public.submit_activity_attempt(current_setting('test.quiz_id')::uuid, '{"answers":{}}'::jsonb, 10);
-  raise exception 'FALLO: answers no-arreglo aceptado';
-exception when sqlstate '22023' then raise notice 'OK: answers inválido → 22023';
+  perform public.enviar_intento_actividad(current_setting('test.cuestionario_id')::uuid, '{"respuestas":{}}'::jsonb, 10);
+  raise exception 'FALLO: respuestas no-arreglo aceptado';
+exception when sqlstate '22023' then raise notice 'OK: respuestas inválido → 22023';
 end $$;
 do $$ begin
-  perform public.submit_activity_attempt(gen_random_uuid(), '{}'::jsonb, 10);
+  perform public.enviar_intento_actividad(gen_random_uuid(), '{}'::jsonb, 10);
   raise exception 'FALLO: actividad inexistente aceptada';
 exception when sqlstate 'P0002' then raise notice 'OK: actividad inexistente → P0002';
 end $$;
 
 -- 3e. No puede insertar intentos directamente (solo vía RPC)
 do $$ begin
-  insert into public.activity_attempts (user_id, activity_id, score)
-  values (current_setting('test.est1')::uuid, current_setting('test.quiz_id')::uuid, 100);
+  insert into public.intentos_actividad (usuario_id, actividad_id, puntaje)
+  values (current_setting('test.est1')::uuid, current_setting('test.cuestionario_id')::uuid, 100);
   raise exception 'FALLO: insertó un intento directamente';
 exception when insufficient_privilege then raise notice 'OK: no se pueden fabricar intentos sin la RPC';
 end $$;
 
--- 3f. rate_attempt
+-- 3f. calificar_intento
 do $$ begin
-  perform public.rate_attempt(current_setting('test.est1_attempt')::uuid, 4);
-  if (select rating from public.activity_attempts where id = current_setting('test.est1_attempt')::uuid) <> 4 then
-    raise exception 'FALLO: rating no guardado';
+  perform public.calificar_intento(current_setting('test.intento_est1')::uuid, 4);
+  if (select calificacion from public.intentos_actividad where id = current_setting('test.intento_est1')::uuid) <> 4 then
+    raise exception 'FALLO: calificacion no guardada';
   end if;
-  raise notice 'OK: rate_attempt guarda la calificación del dueño';
+  raise notice 'OK: calificar_intento guarda la calificación del dueño';
 end $$;
 do $$ begin
-  perform public.rate_attempt(current_setting('test.est1_attempt')::uuid, 6);
-  raise exception 'FALLO: rating 6 aceptado';
-exception when sqlstate '22023' then raise notice 'OK: rating fuera de 1..5 → 22023';
+  perform public.calificar_intento(current_setting('test.intento_est1')::uuid, 6);
+  raise exception 'FALLO: calificacion 6 aceptada';
+exception when sqlstate '22023' then raise notice 'OK: calificacion fuera de 1..5 → 22023';
 end $$;
 
 -- 3g. Perfil: puede cambiar su nombre, no su rol ni el perfil de otros
 do $$ begin
-  update public.profiles set role = 'teacher' where id = current_setting('test.est1')::uuid;
+  update public.perfiles set rol = 'docente' where id = current_setting('test.est1')::uuid;
   raise exception 'FALLO: el estudiante cambió su rol';
 exception when insufficient_privilege then raise notice 'OK: el estudiante no puede cambiar su rol';
 end $$;
 do $$
 declare n int;
 begin
-  update public.profiles set full_name = 'Ana E.' where id = current_setting('test.est1')::uuid;
+  update public.perfiles set nombre_completo = 'Ana E.' where id = current_setting('test.est1')::uuid;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'FALLO: no pudo actualizar su nombre'; end if;
-  update public.profiles set full_name = 'Hackeado' where id = current_setting('test.est2')::uuid;
+  update public.perfiles set nombre_completo = 'Hackeado' where id = current_setting('test.est2')::uuid;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FALLO: actualizó el perfil de otro usuario'; end if;
-  if (select count(*) from public.profiles) <> 1 then raise exception 'FALLO: el estudiante ve perfiles ajenos'; end if;
+  if (select count(*) from public.perfiles) <> 1 then raise exception 'FALLO: el estudiante ve perfiles ajenos'; end if;
   raise notice 'OK: el estudiante solo ve y edita su propio perfil (nombre/grado)';
 end $$;
 
 -- 3h. Inscripción, progreso y finalización del curso
 do $$
-declare v_course uuid; n int;
+declare v_curso uuid; n int;
 begin
-  select id into v_course from public.courses where slug = 'ruta-estudiantes';
-  insert into public.enrollments (user_id, course_id) values (current_setting('test.est1')::uuid, v_course);
+  select id into v_curso from public.cursos where slug = 'ruta-estudiantes';
+  insert into public.inscripciones (usuario_id, curso_id) values (current_setting('test.est1')::uuid, v_curso);
   begin
-    insert into public.enrollments (user_id, course_id) values (current_setting('test.est2')::uuid, v_course);
+    insert into public.inscripciones (usuario_id, curso_id) values (current_setting('test.est2')::uuid, v_curso);
     raise exception 'FALLO: inscribió a otro usuario';
   exception when insufficient_privilege then null;
   end;
   -- equivalente a upsert con ignoreDuplicates de supabase-js
-  insert into public.enrollments (user_id, course_id) values (current_setting('test.est1')::uuid, v_course)
+  insert into public.inscripciones (usuario_id, curso_id) values (current_setting('test.est1')::uuid, v_curso)
   on conflict do nothing;
 
-  insert into public.lesson_progress (user_id, lesson_id)
+  insert into public.progreso_lecciones (usuario_id, leccion_id)
   select current_setting('test.est1')::uuid, l.id
-  from public.lessons l join public.modules m on m.id = l.module_id
-  where m.course_id = v_course and l.slug <> 'cierre-de-la-ruta';
+  from public.lecciones l join public.modulos m on m.id = l.modulo_id
+  where m.curso_id = v_curso and l.slug <> 'cierre-de-la-ruta';
 
-  if (select completed_at from public.enrollments where course_id = v_course) is not null then
+  if (select completado_en from public.inscripciones where curso_id = v_curso) is not null then
     raise exception 'FALLO: curso marcado completo antes de tiempo';
   end if;
-  if (select percent from public.my_course_progress where course_id = v_course) <> 90 then
-    raise exception 'FALLO: percent esperado 90, obtenido %', (select percent from public.my_course_progress);
+  if (select porcentaje from public.mi_progreso_cursos where curso_id = v_curso) <> 90 then
+    raise exception 'FALLO: porcentaje esperado 90, obtenido %', (select porcentaje from public.mi_progreso_cursos);
   end if;
 
-  insert into public.lesson_progress (user_id, lesson_id)
-  select current_setting('test.est1')::uuid, l.id from public.lessons l
-  join public.modules m on m.id = l.module_id
-  where m.course_id = v_course and l.slug = 'cierre-de-la-ruta';
+  insert into public.progreso_lecciones (usuario_id, leccion_id)
+  select current_setting('test.est1')::uuid, l.id from public.lecciones l
+  join public.modulos m on m.id = l.modulo_id
+  where m.curso_id = v_curso and l.slug = 'cierre-de-la-ruta';
 
-  if (select completed_at from public.enrollments where course_id = v_course) is null then
-    raise exception 'FALLO: el trigger no marcó completed_at';
+  if (select completado_en from public.inscripciones where curso_id = v_curso) is null then
+    raise exception 'FALLO: el trigger no marcó completado_en';
   end if;
-  select count(*) into n from public.my_course_progress where percent = 100 and completed_lessons = 10 and total_lessons = 10;
-  if n <> 1 then raise exception 'FALLO: my_course_progress no refleja 100 %%'; end if;
+  select count(*) into n from public.mi_progreso_cursos where porcentaje = 100 and lecciones_completadas = 10 and total_lecciones = 10;
+  if n <> 1 then raise exception 'FALLO: mi_progreso_cursos no refleja 100 %%'; end if;
 
   -- completar una lección de otro curso inscribe automáticamente
-  insert into public.lesson_progress (user_id, lesson_id)
-  select current_setting('test.est1')::uuid, l.id from public.lessons l where l.slug = 'bienvenida-ruta-padres';
-  if (select count(*) from public.my_course_progress) <> 2 then
+  insert into public.progreso_lecciones (usuario_id, leccion_id)
+  select current_setting('test.est1')::uuid, l.id from public.lecciones l where l.slug = 'bienvenida-ruta-padres';
+  if (select count(*) from public.mi_progreso_cursos) <> 2 then
     raise exception 'FALLO: completar una lección no inscribió en el curso';
   end if;
-  raise notice 'OK: inscripción propia, progreso, completed_at por trigger y my_course_progress (0..100)';
+  raise notice 'OK: inscripción propia, progreso, completado_en por trigger y mi_progreso_cursos (0..100)';
 end $$;
 
--- 3i. dashboard prohibido para estudiantes
+-- 3i. tablero prohibido para estudiantes
 do $$ begin
-  perform * from public.dashboard_overview();
-  raise exception 'FALLO: el estudiante vio el dashboard';
-exception when insufficient_privilege then raise notice 'OK: dashboard_overview() → 42501 para estudiante';
+  perform * from public.tablero_resumen();
+  raise exception 'FALLO: el estudiante vio el tablero';
+exception when insufficient_privilege then raise notice 'OK: tablero_resumen() → 42501 para estudiante';
 end $$;
 do $$ begin
-  perform * from public.dashboard_student_progress();
-  raise exception 'FALLO: el estudiante vio dashboard_student_progress';
-exception when insufficient_privilege then raise notice 'OK: dashboard_student_progress() → 42501 para estudiante';
+  perform * from public.tablero_progreso_estudiantes();
+  raise exception 'FALLO: el estudiante vio tablero_progreso_estudiantes';
+exception when insufficient_privilege then raise notice 'OK: tablero_progreso_estudiantes() → 42501 para estudiante';
 end $$;
 reset role;
 
@@ -328,62 +328,62 @@ reset role;
 select set_config('request.jwt.claims', json_build_object('sub', :'est2', 'role', 'authenticated')::text, true);
 set local role authenticated;
 do $$ begin
-  if (select count(*) from public.activity_attempts) <> 0 then raise exception 'FALLO: est2 ve intentos ajenos'; end if;
-  if (select count(*) from public.attempt_answers) <> 0 then raise exception 'FALLO: est2 ve respuestas ajenas'; end if;
-  if (select count(*) from public.enrollments) <> 0 then raise exception 'FALLO: est2 ve inscripciones ajenas'; end if;
-  if (select count(*) from public.my_course_progress) <> 0 then raise exception 'FALLO: est2 ve progreso ajeno'; end if;
+  if (select count(*) from public.intentos_actividad) <> 0 then raise exception 'FALLO: est2 ve intentos ajenos'; end if;
+  if (select count(*) from public.respuestas_intento) <> 0 then raise exception 'FALLO: est2 ve respuestas ajenas'; end if;
+  if (select count(*) from public.inscripciones) <> 0 then raise exception 'FALLO: est2 ve inscripciones ajenas'; end if;
+  if (select count(*) from public.mi_progreso_cursos) <> 0 then raise exception 'FALLO: est2 ve progreso ajeno'; end if;
   raise notice 'OK: un estudiante no puede leer intentos, respuestas ni progreso de otro';
 end $$;
 do $$ begin
-  perform public.rate_attempt(current_setting('test.est1_attempt')::uuid, 1);
+  perform public.calificar_intento(current_setting('test.intento_est1')::uuid, 1);
   raise exception 'FALLO: est2 calificó un intento ajeno';
-exception when sqlstate 'P0002' then raise notice 'OK: rate_attempt sobre intento ajeno → P0002';
+exception when sqlstate 'P0002' then raise notice 'OK: calificar_intento sobre intento ajeno → P0002';
 end $$;
 reset role;
 
 -- -----------------------------------------------------------------------------
--- 5. Docente: dashboard y lectura global
+-- 5. Docente: tablero y lectura global
 -- -----------------------------------------------------------------------------
--- curso no publicado (solo visible para staff)
-insert into public.courses (slug, title, audience, position, is_published)
-values ('borrador-docente', 'Borrador', 'students', 3, false);
+-- curso no publicado (solo visible para personal docente/administrador)
+insert into public.cursos (slug, titulo, audiencia, posicion, publicado)
+values ('borrador-docente', 'Borrador', 'estudiantes', 3, false);
 
 select set_config('request.jwt.claims', json_build_object('sub', :'doc', 'role', 'authenticated')::text, true);
 set local role authenticated;
 do $$
 declare o record; n int;
 begin
-  select * into o from public.dashboard_overview();
-  -- est1, est2, rar = 3 estudiantes; pad = 1 padre (más los que ya hubiera en la BD)
-  if o.students <> 3 + current_setting('test.base_students')::int
-     or o.guardians <> 1 + current_setting('test.base_guardians')::int or o.active_last_7d <> 1 or o.avg_score is null or o.avg_progress is null then
-    raise exception 'FALLO: dashboard_overview inesperado: %', o;
+  select * into o from public.tablero_resumen();
+  -- est1, est2, rar = 3 estudiantes; pad = 1 acudiente (más los que ya hubiera en la BD)
+  if o.estudiantes <> 3 + current_setting('test.base_estudiantes')::int
+     or o.acudientes <> 1 + current_setting('test.base_acudientes')::int or o.activos_ultimos_7d <> 1 or o.puntaje_promedio is null or o.progreso_promedio is null then
+    raise exception 'FALLO: tablero_resumen inesperado: %', o;
   end if;
-  select count(*) into n from public.dashboard_overview();
-  if n <> 1 then raise exception 'FALLO: dashboard_overview debe devolver una fila'; end if;
-  select count(*) into n from public.dashboard_activity_stats();
-  if n <> 18 then raise exception 'FALLO: dashboard_activity_stats devolvió % filas', n; end if;
-  if (select attempts from public.dashboard_activity_stats() where title = 'Sopa de letras: huella digital') <> 2 then
+  select count(*) into n from public.tablero_resumen();
+  if n <> 1 then raise exception 'FALLO: tablero_resumen debe devolver una fila'; end if;
+  select count(*) into n from public.tablero_estadisticas_actividades();
+  if n <> 18 then raise exception 'FALLO: tablero_estadisticas_actividades devolvió % filas', n; end if;
+  if (select intentos from public.tablero_estadisticas_actividades() where titulo = 'Sopa de letras: huella digital') <> 2 then
     raise exception 'FALLO: conteo de intentos por actividad';
   end if;
-  if (select avg_rating from public.dashboard_activity_stats() where title = 'Cazador de phishing') <> 4 then
-    raise exception 'FALLO: avg_rating';
+  if (select calificacion_promedio from public.tablero_estadisticas_actividades() where titulo = 'Cazador de phishing') <> 4 then
+    raise exception 'FALLO: calificacion_promedio';
   end if;
-  if not exists (select 1 from public.dashboard_concept_stats() where concept = 'phishing' and answers = 3 and error_rate between 0 and 1) then
-    raise exception 'FALLO: dashboard_concept_stats: %', (select json_agg(t) from public.dashboard_concept_stats() t);
+  if not exists (select 1 from public.tablero_estadisticas_conceptos() where concepto = 'phishing' and respuestas = 3 and tasa_error between 0 and 1) then
+    raise exception 'FALLO: tablero_estadisticas_conceptos: %', (select json_agg(t) from public.tablero_estadisticas_conceptos() t);
   end if;
-  select count(*) into n from public.dashboard_student_progress();
-  if n <> 4 + current_setting('test.base_students')::int + current_setting('test.base_guardians')::int then
-    raise exception 'FALLO: dashboard_student_progress devolvió % filas', n; end if;
-  if not exists (select 1 from public.dashboard_student_progress()
-                 where user_id = current_setting('test.est1')::uuid and completed_lessons = 11
-                   and total_lessons = 21 and last_activity_at is not null) then
-    raise exception 'FALLO: progreso de est1 en dashboard: %', (select json_agg(t) from public.dashboard_student_progress() t);
+  select count(*) into n from public.tablero_progreso_estudiantes();
+  if n <> 4 + current_setting('test.base_estudiantes')::int + current_setting('test.base_acudientes')::int then
+    raise exception 'FALLO: tablero_progreso_estudiantes devolvió % filas', n; end if;
+  if not exists (select 1 from public.tablero_progreso_estudiantes()
+                 where usuario_id = current_setting('test.est1')::uuid and lecciones_completadas = 11
+                   and total_lecciones = 21 and ultima_actividad_en is not null) then
+    raise exception 'FALLO: progreso de est1 en tablero: %', (select json_agg(t) from public.tablero_progreso_estudiantes() t);
   end if;
-  if (select count(*) from public.activity_attempts) < 4 then raise exception 'FALLO: docente no ve todos los intentos'; end if;
-  if (select count(*) from public.profiles) <> 5 + current_setting('test.base_profiles')::int then raise exception 'FALLO: docente no ve todos los perfiles'; end if;
-  if (select count(*) from public.courses) <> 3 then raise exception 'FALLO: docente no ve el curso no publicado'; end if;
-  raise notice 'OK: dashboards funcionan para el docente: %', o;
+  if (select count(*) from public.intentos_actividad) < 4 then raise exception 'FALLO: docente no ve todos los intentos'; end if;
+  if (select count(*) from public.perfiles) <> 5 + current_setting('test.base_perfiles')::int then raise exception 'FALLO: docente no ve todos los perfiles'; end if;
+  if (select count(*) from public.cursos) <> 3 then raise exception 'FALLO: docente no ve el curso no publicado'; end if;
+  raise notice 'OK: tableros funcionan para el docente: %', o;
 end $$;
 reset role;
 
@@ -391,7 +391,7 @@ reset role;
 select set_config('request.jwt.claims', json_build_object('sub', :'est1', 'role', 'authenticated')::text, true);
 set local role authenticated;
 do $$ begin
-  if exists (select 1 from public.courses where slug = 'borrador-docente') then
+  if exists (select 1 from public.cursos where slug = 'borrador-docente') then
     raise exception 'FALLO: estudiante ve curso no publicado';
   end if;
   raise notice 'OK: el contenido no publicado es invisible para estudiantes';
@@ -404,16 +404,16 @@ reset role;
 do $$
 declare v_mod uuid; v_mod_padres uuid;
 begin
-  select m.id into v_mod from public.modules m join public.courses c on c.id = m.course_id
-   where c.slug = 'ruta-estudiantes' and m.position = 2;
+  select m.id into v_mod from public.modulos m join public.cursos c on c.id = m.curso_id
+   where c.slug = 'ruta-estudiantes' and m.posicion = 2;
   begin
-    insert into public.lessons (module_id, position, slug, title) values (v_mod, 9, 'bienvenida', 'Duplicada');
+    insert into public.lecciones (modulo_id, posicion, slug, titulo) values (v_mod, 9, 'bienvenida', 'Duplicada');
     raise exception 'FALLO: slug duplicado en el mismo curso aceptado';
   exception when unique_violation then null;
   end;
-  select m.id into v_mod_padres from public.modules m join public.courses c on c.id = m.course_id
-   where c.slug = 'ruta-padres' and m.position = 2;
-  insert into public.lessons (module_id, position, slug, title) values (v_mod_padres, 9, 'bienvenida', 'Mismo slug, otro curso');
+  select m.id into v_mod_padres from public.modulos m join public.cursos c on c.id = m.curso_id
+   where c.slug = 'ruta-padres' and m.posicion = 2;
+  insert into public.lecciones (modulo_id, posicion, slug, titulo) values (v_mod_padres, 9, 'bienvenida', 'Mismo slug, otro curso');
   raise notice 'OK: slug de lección único por curso (repetible entre cursos)';
 end $$;
 

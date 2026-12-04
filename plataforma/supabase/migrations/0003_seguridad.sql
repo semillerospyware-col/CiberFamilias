@@ -11,99 +11,99 @@ begin;
 -- -----------------------------------------------------------------------------
 -- Activar RLS en todas las tablas
 -- -----------------------------------------------------------------------------
-alter table public.profiles          enable row level security;
-alter table public.classrooms        enable row level security;
-alter table public.classroom_members enable row level security;
-alter table public.courses           enable row level security;
-alter table public.modules           enable row level security;
-alter table public.lessons           enable row level security;
-alter table public.activities        enable row level security;
-alter table public.questions         enable row level security;
-alter table public.question_options  enable row level security;
-alter table public.enrollments       enable row level security;
-alter table public.lesson_progress   enable row level security;
-alter table public.activity_attempts enable row level security;
-alter table public.attempt_answers   enable row level security;
+alter table public.perfiles           enable row level security;
+alter table public.aulas              enable row level security;
+alter table public.miembros_aula      enable row level security;
+alter table public.cursos             enable row level security;
+alter table public.modulos            enable row level security;
+alter table public.lecciones          enable row level security;
+alter table public.actividades        enable row level security;
+alter table public.preguntas          enable row level security;
+alter table public.opciones_pregunta  enable row level security;
+alter table public.inscripciones      enable row level security;
+alter table public.progreso_lecciones enable row level security;
+alter table public.intentos_actividad enable row level security;
+alter table public.respuestas_intento enable row level security;
 
 -- -----------------------------------------------------------------------------
--- Contenido: lectura pública si el curso está publicado; escritura solo staff.
--- (la política "for all" de staff también le permite leer lo no publicado)
+-- Contenido: lectura pública si el curso está publicado; escritura solo personal
+-- docente/administrador (la política "for all" también permite leer lo no publicado).
 -- -----------------------------------------------------------------------------
-create policy courses_read_published on public.courses
+create policy cursos_leer_publicados on public.cursos
   for select to anon, authenticated
-  using (is_published);
-create policy courses_staff_all on public.courses
+  using (publicado);
+create policy cursos_personal_todo on public.cursos
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.es_docente_o_administrador()) with check (public.es_docente_o_administrador());
 
-create policy modules_read_published on public.modules
+create policy modulos_leer_publicados on public.modulos
   for select to anon, authenticated
   using (exists (
-    select 1 from public.courses c
-    where c.id = modules.course_id and c.is_published
+    select 1 from public.cursos c
+    where c.id = modulos.curso_id and c.publicado
   ));
-create policy modules_staff_all on public.modules
+create policy modulos_personal_todo on public.modulos
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.es_docente_o_administrador()) with check (public.es_docente_o_administrador());
 
-create policy lessons_read_published on public.lessons
+create policy lecciones_leer_publicadas on public.lecciones
   for select to anon, authenticated
   using (exists (
-    select 1 from public.modules m
-    join public.courses c on c.id = m.course_id
-    where m.id = lessons.module_id and c.is_published
+    select 1 from public.modulos m
+    join public.cursos c on c.id = m.curso_id
+    where m.id = lecciones.modulo_id and c.publicado
   ));
-create policy lessons_staff_all on public.lessons
+create policy lecciones_personal_todo on public.lecciones
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.es_docente_o_administrador()) with check (public.es_docente_o_administrador());
 
-create policy activities_read_published on public.activities
+create policy actividades_leer_publicadas on public.actividades
   for select to anon, authenticated
   using (exists (
-    select 1 from public.lessons l
-    join public.modules m on m.id = l.module_id
-    join public.courses c on c.id = m.course_id
-    where l.id = activities.lesson_id and c.is_published
+    select 1 from public.lecciones l
+    join public.modulos m on m.id = l.modulo_id
+    join public.cursos c on c.id = m.curso_id
+    where l.id = actividades.leccion_id and c.publicado
   ));
-create policy activities_staff_all on public.activities
+create policy actividades_personal_todo on public.actividades
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.es_docente_o_administrador()) with check (public.es_docente_o_administrador());
 
-create policy questions_read_published on public.questions
+create policy preguntas_leer_publicadas on public.preguntas
   for select to anon, authenticated
   using (exists (
-    select 1 from public.activities a
-    join public.lessons l on l.id = a.lesson_id
-    join public.modules m on m.id = l.module_id
-    join public.courses c on c.id = m.course_id
-    where a.id = questions.activity_id and c.is_published
+    select 1 from public.actividades a
+    join public.lecciones l on l.id = a.leccion_id
+    join public.modulos m on m.id = l.modulo_id
+    join public.cursos c on c.id = m.curso_id
+    where a.id = preguntas.actividad_id and c.publicado
   ));
-create policy questions_staff_all on public.questions
+create policy preguntas_personal_todo on public.preguntas
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.es_docente_o_administrador()) with check (public.es_docente_o_administrador());
 
-create policy question_options_read_published on public.question_options
+create policy opciones_pregunta_leer_publicadas on public.opciones_pregunta
   for select to anon, authenticated
   using (exists (
-    select 1 from public.questions q
-    join public.activities a on a.id = q.activity_id
-    join public.lessons l on l.id = a.lesson_id
-    join public.modules m on m.id = l.module_id
-    join public.courses c on c.id = m.course_id
-    where q.id = question_options.question_id and c.is_published
+    select 1 from public.preguntas p
+    join public.actividades a on a.id = p.actividad_id
+    join public.lecciones l on l.id = a.leccion_id
+    join public.modulos m on m.id = l.modulo_id
+    join public.cursos c on c.id = m.curso_id
+    where p.id = opciones_pregunta.pregunta_id and c.publicado
   ));
-create policy question_options_staff_all on public.question_options
+create policy opciones_pregunta_personal_todo on public.opciones_pregunta
   for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.es_docente_o_administrador()) with check (public.es_docente_o_administrador());
 
 -- -----------------------------------------------------------------------------
--- Perfiles: cada quien lee y actualiza el suyo (sin role); staff lee todos.
--- No hay INSERT/DELETE para usuarios: el perfil lo crea handle_new_user.
+-- Perfiles: cada quien lee y actualiza el suyo (sin rol); el personal lee todos.
+-- No hay INSERT/DELETE para usuarios: el perfil lo crea crear_perfil_nuevo_usuario.
 -- -----------------------------------------------------------------------------
-create policy profiles_select_own_or_staff on public.profiles
+create policy perfiles_leer_propio_o_personal on public.perfiles
   for select to authenticated
-  using (id = (select auth.uid()) or public.is_staff());
-create policy profiles_update_own on public.profiles
+  using (id = (select auth.uid()) or public.es_docente_o_administrador());
+create policy perfiles_actualizar_propio on public.perfiles
   for update to authenticated
   using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
@@ -111,84 +111,84 @@ create policy profiles_update_own on public.profiles
 -- -----------------------------------------------------------------------------
 -- Inscripciones y progreso de lecciones: cada quien lee e inserta lo suyo.
 -- -----------------------------------------------------------------------------
-create policy enrollments_select_own_or_staff on public.enrollments
+create policy inscripciones_leer_propia_o_personal on public.inscripciones
   for select to authenticated
-  using (user_id = (select auth.uid()) or public.is_staff());
-create policy enrollments_insert_own on public.enrollments
+  using (usuario_id = (select auth.uid()) or public.es_docente_o_administrador());
+create policy inscripciones_insertar_propia on public.inscripciones
   for insert to authenticated
   with check (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.courses c where c.id = course_id and c.is_published)
+    usuario_id = (select auth.uid())
+    and exists (select 1 from public.cursos c where c.id = curso_id and c.publicado)
   );
 
-create policy lesson_progress_select_own_or_staff on public.lesson_progress
+create policy progreso_lecciones_leer_propio_o_personal on public.progreso_lecciones
   for select to authenticated
-  using (user_id = (select auth.uid()) or public.is_staff());
-create policy lesson_progress_insert_own on public.lesson_progress
+  using (usuario_id = (select auth.uid()) or public.es_docente_o_administrador());
+create policy progreso_lecciones_insertar_propio on public.progreso_lecciones
   for insert to authenticated
   with check (
-    user_id = (select auth.uid())
+    usuario_id = (select auth.uid())
     and exists (
-      select 1 from public.lessons l
-      join public.modules m on m.id = l.module_id
-      join public.courses c on c.id = m.course_id
-      where l.id = lesson_id and c.is_published
+      select 1 from public.lecciones l
+      join public.modulos m on m.id = l.modulo_id
+      join public.cursos c on c.id = m.curso_id
+      where l.id = leccion_id and c.publicado
     )
   );
 
 -- -----------------------------------------------------------------------------
--- Intentos y respuestas: cada quien lee lo suyo; staff lee todo.
--- La inserción se hace SOLO mediante submit_activity_attempt (security definer)
--- para que nadie pueda fabricar puntajes; la calificación, con rate_attempt.
+-- Intentos y respuestas: cada quien lee lo suyo; el personal lee todo.
+-- La inserción se hace SOLO mediante enviar_intento_actividad (security definer)
+-- para que nadie pueda fabricar puntajes; la calificación, con calificar_intento.
 -- -----------------------------------------------------------------------------
-create policy activity_attempts_select_own_or_staff on public.activity_attempts
+create policy intentos_actividad_leer_propio_o_personal on public.intentos_actividad
   for select to authenticated
-  using (user_id = (select auth.uid()) or public.is_staff());
+  using (usuario_id = (select auth.uid()) or public.es_docente_o_administrador());
 
-create policy attempt_answers_select_own_or_staff on public.attempt_answers
+create policy respuestas_intento_leer_propia_o_personal on public.respuestas_intento
   for select to authenticated
   using (
-    public.is_staff()
+    public.es_docente_o_administrador()
     or exists (
-      select 1 from public.activity_attempts a
-      where a.id = attempt_answers.attempt_id and a.user_id = (select auth.uid())
+      select 1 from public.intentos_actividad ia
+      where ia.id = respuestas_intento.intento_id and ia.usuario_id = (select auth.uid())
     )
   );
 
 -- -----------------------------------------------------------------------------
 -- Aulas: el docente gestiona las suyas; el miembro ve las suyas.
 -- -----------------------------------------------------------------------------
-create policy classrooms_select on public.classrooms
+create policy aulas_leer on public.aulas
   for select to authenticated
   using (
-    teacher_id = (select auth.uid())
-    or public.is_staff()
-    or public.is_classroom_member(id)
+    docente_id = (select auth.uid())
+    or public.es_docente_o_administrador()
+    or public.es_miembro_del_aula(id)
   );
-create policy classrooms_teacher_insert on public.classrooms
+create policy aulas_docente_insertar on public.aulas
   for insert to authenticated
-  with check (teacher_id = (select auth.uid()) and public.is_staff());
-create policy classrooms_teacher_update on public.classrooms
+  with check (docente_id = (select auth.uid()) and public.es_docente_o_administrador());
+create policy aulas_docente_actualizar on public.aulas
   for update to authenticated
-  using (teacher_id = (select auth.uid()) and public.is_staff())
-  with check (teacher_id = (select auth.uid()) and public.is_staff());
-create policy classrooms_teacher_delete on public.classrooms
+  using (docente_id = (select auth.uid()) and public.es_docente_o_administrador())
+  with check (docente_id = (select auth.uid()) and public.es_docente_o_administrador());
+create policy aulas_docente_eliminar on public.aulas
   for delete to authenticated
-  using (teacher_id = (select auth.uid()) and public.is_staff());
+  using (docente_id = (select auth.uid()) and public.es_docente_o_administrador());
 
-create policy classroom_members_select on public.classroom_members
+create policy miembros_aula_leer on public.miembros_aula
   for select to authenticated
   using (
-    user_id = (select auth.uid())
-    or public.is_classroom_teacher(classroom_id)
-    or public.is_staff()
+    usuario_id = (select auth.uid())
+    or public.es_docente_del_aula(aula_id)
+    or public.es_docente_o_administrador()
   );
-create policy classroom_members_teacher_insert on public.classroom_members
+create policy miembros_aula_docente_insertar on public.miembros_aula
   for insert to authenticated
-  with check (public.is_classroom_teacher(classroom_id));
-create policy classroom_members_teacher_delete on public.classroom_members
+  with check (public.es_docente_del_aula(aula_id));
+create policy miembros_aula_docente_eliminar on public.miembros_aula
   for delete to authenticated
-  using (public.is_classroom_teacher(classroom_id));
+  using (public.es_docente_del_aula(aula_id));
 
 -- =============================================================================
 -- Privilegios
@@ -203,35 +203,35 @@ revoke all on all sequences in schema public from anon, authenticated;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 
--- Contenido: lectura para anon y authenticated; escritura (filtrada por RLS a staff).
-grant select on public.courses, public.modules, public.lessons, public.activities, public.questions
+-- Contenido: lectura para anon y authenticated; escritura (filtrada por RLS a personal).
+grant select on public.cursos, public.modulos, public.lecciones, public.actividades, public.preguntas
   to anon, authenticated;
-grant insert, update, delete on public.courses, public.modules, public.lessons, public.activities,
-  public.questions, public.question_options
+grant insert, update, delete on public.cursos, public.modulos, public.lecciones, public.actividades,
+  public.preguntas, public.opciones_pregunta
   to authenticated;
 
--- question_options: privilegio por columna; is_correct NO es legible.
--- (consecuencia: "select=*" sobre question_options falla; hay que listar columnas)
-grant select (id, question_id, position, label) on public.question_options to anon, authenticated;
+-- opciones_pregunta: privilegio por columna; es_correcta NO es legible.
+-- (consecuencia: "select=*" sobre opciones_pregunta falla; hay que listar columnas)
+grant select (id, pregunta_id, posicion, texto) on public.opciones_pregunta to anon, authenticated;
 
--- Perfiles: leer; actualizar solo nombre y grado (nunca role ni id).
-grant select on public.profiles to authenticated;
-grant update (full_name, grade) on public.profiles to authenticated;
+-- Perfiles: leer; actualizar solo nombre y grado (nunca rol ni id).
+grant select on public.perfiles to authenticated;
+grant update (nombre_completo, grado) on public.perfiles to authenticated;
 
--- Inscripciones y progreso: leer e insertar (completed_at de enrollments lo fija el trigger).
-grant select on public.enrollments, public.lesson_progress to authenticated;
-grant insert (user_id, course_id) on public.enrollments to authenticated;
-grant insert (user_id, lesson_id, completed_at) on public.lesson_progress to authenticated;
+-- Inscripciones y progreso: leer e insertar (completado_en de inscripciones lo fija el trigger).
+grant select on public.inscripciones, public.progreso_lecciones to authenticated;
+grant insert (usuario_id, curso_id) on public.inscripciones to authenticated;
+grant insert (usuario_id, leccion_id, completado_en) on public.progreso_lecciones to authenticated;
 
 -- Intentos: solo lectura directa (se escriben por RPC).
-grant select on public.activity_attempts, public.attempt_answers to authenticated;
+grant select on public.intentos_actividad, public.respuestas_intento to authenticated;
 
 -- Aulas
-grant select, insert, update, delete on public.classrooms to authenticated;
-grant select, insert, delete on public.classroom_members to authenticated;
+grant select, insert, update, delete on public.aulas to authenticated;
+grant select, insert, delete on public.miembros_aula to authenticated;
 
 -- Vista de progreso
-grant select on public.my_course_progress to authenticated;
+grant select on public.mi_progreso_cursos to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Funciones: nada ejecutable por defecto; luego se concede lo necesario.
@@ -240,20 +240,19 @@ revoke execute on all functions in schema public from public, anon, authenticate
 grant execute on all functions in schema public to service_role;
 
 -- usadas dentro de políticas RLS (las evalúa el rol que consulta)
-grant execute on function public.is_staff() to anon, authenticated;
-grant execute on function public.is_classroom_teacher(uuid) to authenticated;
-grant execute on function public.is_classroom_member(uuid) to authenticated;
+grant execute on function public.es_docente_o_administrador() to anon, authenticated;
+grant execute on function public.es_docente_del_aula(uuid) to authenticated;
+grant execute on function public.es_miembro_del_aula(uuid) to authenticated;
 
 -- RPC del contrato
-grant execute on function public.submit_activity_attempt(uuid, jsonb, int) to authenticated;
-grant execute on function public.rate_attempt(uuid, int) to authenticated;
-grant execute on function public.dashboard_overview() to authenticated;
-grant execute on function public.dashboard_activity_stats() to authenticated;
-grant execute on function public.dashboard_concept_stats() to authenticated;
-grant execute on function public.dashboard_student_progress() to authenticated;
+grant execute on function public.enviar_intento_actividad(uuid, jsonb, int) to authenticated;
+grant execute on function public.calificar_intento(uuid, int) to authenticated;
+grant execute on function public.tablero_resumen() to authenticated;
+grant execute on function public.tablero_estadisticas_actividades() to authenticated;
+grant execute on function public.tablero_estadisticas_conceptos() to authenticated;
+grant execute on function public.tablero_progreso_estudiantes() to authenticated;
 
--- generate_classroom_code se usa como DEFAULT al insertar aulas
-grant execute on function public.generate_classroom_code() to authenticated;
-
+-- generar_codigo_aula se usa como DEFAULT al insertar aulas
+grant execute on function public.generar_codigo_aula() to authenticated;
 
 commit;

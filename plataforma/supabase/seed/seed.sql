@@ -9,56 +9,56 @@ begin;
 
 -- -----------------------------------------------------------------------------
 -- Ayudante temporal: crea una actividad con sus preguntas y opciones.
--- p_questions = [{"prompt","explanation","concept","options":["A","B",...],"correct":<1-based>}]
---   o, para verdadero/falso, [{"prompt","explanation","concept","answer":true|false}]
+-- p_preguntas = [{"enunciado","explicacion","concepto","opciones":["A","B",...],"correcta":<1-based>}]
+--   o, para verdadero/falso, [{"enunciado","explicacion","concepto","respuesta":true|false}]
 -- -----------------------------------------------------------------------------
-create function pg_temp.seed_activity(
-  p_course       text,
-  p_lesson       text,
-  p_type         public.activity_type,
-  p_title        text,
-  p_instructions text,
-  p_config       jsonb,
-  p_questions    jsonb,
-  p_passing      int default 60
+create function pg_temp.sembrar_actividad(
+  p_curso          text,
+  p_leccion        text,
+  p_tipo           public.tipo_actividad,
+  p_titulo         text,
+  p_instrucciones  text,
+  p_configuracion  jsonb,
+  p_preguntas      jsonb,
+  p_aprobacion     int default 60
 ) returns void
 language plpgsql
 as $$
 declare
-  v_lesson_id   uuid;
-  v_activity_id uuid;
-  v_question_id uuid;
-  q             jsonb;
-  q_pos         int := 0;
-  o             text;
-  o_pos         int;
+  v_leccion_id    uuid;
+  v_actividad_id  uuid;
+  v_pregunta_id   uuid;
+  v_pregunta      jsonb;
+  v_pos_pregunta  int := 0;
+  v_opcion        text;
+  v_pos_opcion    int;
 begin
-  select l.id into strict v_lesson_id
-  from public.lessons l
-  join public.modules m on m.id = l.module_id
-  join public.courses c on c.id = m.course_id
-  where c.slug = p_course and l.slug = p_lesson;
+  select l.id into strict v_leccion_id
+  from public.lecciones l
+  join public.modulos m on m.id = l.modulo_id
+  join public.cursos c on c.id = m.curso_id
+  where c.slug = p_curso and l.slug = p_leccion;
 
-  insert into public.activities (lesson_id, type, title, instructions, config, passing_score, position)
-  values (v_lesson_id, p_type, p_title, p_instructions, coalesce(p_config, '{}'::jsonb), p_passing, 1)
-  returning id into v_activity_id;
+  insert into public.actividades (leccion_id, tipo, titulo, instrucciones, configuracion, puntaje_aprobacion, posicion)
+  values (v_leccion_id, p_tipo, p_titulo, p_instrucciones, coalesce(p_configuracion, '{}'::jsonb), p_aprobacion, 1)
+  returning id into v_actividad_id;
 
-  for q in select value from jsonb_array_elements(coalesce(p_questions, '[]'::jsonb)) loop
-    q_pos := q_pos + 1;
-    insert into public.questions (activity_id, position, prompt, explanation, concept)
-    values (v_activity_id, q_pos, q ->> 'prompt', q ->> 'explanation', q ->> 'concept')
-    returning id into v_question_id;
+  for v_pregunta in select value from jsonb_array_elements(coalesce(p_preguntas, '[]'::jsonb)) loop
+    v_pos_pregunta := v_pos_pregunta + 1;
+    insert into public.preguntas (actividad_id, posicion, enunciado, explicacion, concepto)
+    values (v_actividad_id, v_pos_pregunta, v_pregunta ->> 'enunciado', v_pregunta ->> 'explicacion', v_pregunta ->> 'concepto')
+    returning id into v_pregunta_id;
 
-    if p_type = 'true_false' then
-      insert into public.question_options (question_id, position, label, is_correct) values
-        (v_question_id, 1, 'Verdadero', (q ->> 'answer')::boolean),
-        (v_question_id, 2, 'Falso', not (q ->> 'answer')::boolean);
+    if p_tipo = 'verdadero_falso' then
+      insert into public.opciones_pregunta (pregunta_id, posicion, texto, es_correcta) values
+        (v_pregunta_id, 1, 'Verdadero', (v_pregunta ->> 'respuesta')::boolean),
+        (v_pregunta_id, 2, 'Falso', not (v_pregunta ->> 'respuesta')::boolean);
     else
-      o_pos := 0;
-      for o in select value from jsonb_array_elements_text(q -> 'options') loop
-        o_pos := o_pos + 1;
-        insert into public.question_options (question_id, position, label, is_correct)
-        values (v_question_id, o_pos, o, o_pos = (q ->> 'correct')::int);
+      v_pos_opcion := 0;
+      for v_opcion in select value from jsonb_array_elements_text(v_pregunta -> 'opciones') loop
+        v_pos_opcion := v_pos_opcion + 1;
+        insert into public.opciones_pregunta (pregunta_id, posicion, texto, es_correcta)
+        values (v_pregunta_id, v_pos_opcion, v_opcion, v_pos_opcion = (v_pregunta ->> 'correcta')::int);
       end loop;
     end if;
   end loop;
@@ -68,13 +68,13 @@ $$;
 -- -----------------------------------------------------------------------------
 -- Cursos
 -- -----------------------------------------------------------------------------
-insert into public.courses (slug, title, summary, description, audience, position, is_published) values
+insert into public.cursos (slug, titulo, resumen, descripcion, audiencia, posicion, publicado) values
 (
   'ruta-estudiantes',
   'Ruta Estudiantes',
   'Ciberseguridad práctica para estudiantes de grado 10.° y 11.°: huella digital, contraseñas, phishing, malware, biometría, nube y firewall.',
   'Nueve módulos cortos para aprender a cuidar tu identidad y tus datos en internet. Cada módulo combina una micro-lección con un juego evaluable: trivias, verdadero o falso y sopas de letras. Al final podrás reconocer engaños, crear claves fuertes y configurar tus cuentas con criterio.',
-  'students',
+  'estudiantes',
   1,
   true
 ),
@@ -83,7 +83,7 @@ insert into public.courses (slug, title, summary, description, audience, positio
   'Ruta Padres y Cuidadores',
   'Herramientas para acompañar a tus hijos en internet: navegador, noticias falsas, identidad digital, delitos informáticos, redes sociales y control parental.',
   'Diez módulos pensados para madres, padres y cuidadores que quieren entender el mundo digital de sus hijos. Sin tecnicismos: explicamos cómo funcionan las amenazas más comunes, cómo configurar el control parental y a dónde acudir si algo sale mal.',
-  'guardians',
+  'acudientes',
   2,
   true
 );
@@ -91,9 +91,9 @@ insert into public.courses (slug, title, summary, description, audience, positio
 -- -----------------------------------------------------------------------------
 -- Módulos
 -- -----------------------------------------------------------------------------
-insert into public.modules (course_id, position, title, summary)
-select c.id, v.position, v.title, v.summary
-from public.courses c
+insert into public.modulos (curso_id, posicion, titulo, resumen)
+select c.id, v.posicion, v.titulo, v.resumen
+from public.cursos c
 cross join (values
   (1, 'Introducción', 'Qué vas a aprender en esta ruta y cómo funcionan los juegos.'),
   (2, 'Huella digital', 'Todo lo que publicas deja rastro: aprende a verlo y a controlarlo.'),
@@ -104,12 +104,12 @@ cross join (values
   (7, 'Seguridad en la nube', 'Qué subir, qué compartir y cómo proteger tus archivos en línea.'),
   (8, 'Firewall', 'El portero de la red: qué deja pasar y qué bloquea.'),
   (9, 'Cierre y formulario', 'Repaso final y tu opinión sobre la ruta.')
-) as v(position, title, summary)
+) as v(posicion, titulo, resumen)
 where c.slug = 'ruta-estudiantes';
 
-insert into public.modules (course_id, position, title, summary)
-select c.id, v.position, v.title, v.summary
-from public.courses c
+insert into public.modulos (curso_id, posicion, titulo, resumen)
+select c.id, v.posicion, v.titulo, v.resumen
+from public.cursos c
 cross join (values
   (1,  'Introducción del curso', 'Cómo está organizada la ruta y por qué importa acompañar a los hijos en internet.'),
   (2,  '¿Qué es un navegador y su uso?', 'Las partes del navegador y los hábitos para navegar con seguridad.'),
@@ -121,14 +121,14 @@ cross join (values
   (8,  'Aplicaciones de seguridad', 'Antivirus, gestores de contraseñas, autenticadores y copias de seguridad.'),
   (9,  'Ataques cibernéticos', 'Phishing, ransomware y otros ataques frecuentes en los hogares.'),
   (10, 'Dudas e inquietudes', 'Resolvemos preguntas frecuentes y recogemos tu opinión.')
-) as v(position, title, summary)
+) as v(posicion, titulo, resumen)
 where c.slug = 'ruta-padres';
 
 -- -----------------------------------------------------------------------------
 -- Lecciones — Ruta Estudiantes
 -- -----------------------------------------------------------------------------
-insert into public.lessons (module_id, position, slug, title, estimated_minutes, content_md)
-select m.id, v.lpos, v.slug, v.title, v.minutes, v.md
+insert into public.lecciones (modulo_id, posicion, slug, titulo, minutos_estimados, contenido_md)
+select m.id, v.pos_leccion, v.slug, v.titulo, v.minutos, v.contenido_md
 from (values
 (1, 1, 'bienvenida', 'Bienvenida a la Ruta Estudiantes', 5, $md$
 ## ¿Por qué aprender ciberseguridad?
@@ -340,15 +340,15 @@ Recorriste la huella digital, las contraseñas, el phishing, el malware, la biom
 
 Responde el repaso para comprobar lo que aprendiste. Después, **califica los juegos**: tu opinión ayuda al docente a mejorar la ruta.
 $md$)
-) as v(mpos, lpos, slug, title, minutes, md)
-join public.modules m on m.position = v.mpos
-join public.courses c on c.id = m.course_id and c.slug = 'ruta-estudiantes';
+) as v(pos_modulo, pos_leccion, slug, titulo, minutos, contenido_md)
+join public.modulos m on m.posicion = v.pos_modulo
+join public.cursos c on c.id = m.curso_id and c.slug = 'ruta-estudiantes';
 
 -- -----------------------------------------------------------------------------
 -- Lecciones — Ruta Padres
 -- -----------------------------------------------------------------------------
-insert into public.lessons (module_id, position, slug, title, estimated_minutes, content_md)
-select m.id, v.lpos, v.slug, v.title, v.minutes, v.md
+insert into public.lecciones (modulo_id, posicion, slug, titulo, minutos_estimados, contenido_md)
+select m.id, v.pos_leccion, v.slug, v.titulo, v.minutos, v.contenido_md
 from (values
 (1, 1, 'bienvenida-ruta-padres', 'Bienvenida a la Ruta Padres y Cuidadores', 5, $md$
 ## Acompañar también es proteger
@@ -583,304 +583,304 @@ La herramienta más poderosa es la **confianza**. Si su hijo sabe que puede cont
 
 Su opinión ayuda a mejorar la ruta. Califique los juegos que jugó y comparta con el docente las dudas que le queden.
 $md$)
-) as v(mpos, lpos, slug, title, minutes, md)
-join public.modules m on m.position = v.mpos
-join public.courses c on c.id = m.course_id and c.slug = 'ruta-padres';
+) as v(pos_modulo, pos_leccion, slug, titulo, minutos, contenido_md)
+join public.modulos m on m.posicion = v.pos_modulo
+join public.cursos c on c.id = m.curso_id and c.slug = 'ruta-padres';
 
 -- -----------------------------------------------------------------------------
 -- Actividades — Ruta Estudiantes
 -- -----------------------------------------------------------------------------
-select pg_temp.seed_activity('ruta-estudiantes', 'bienvenida', 'quiz',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'bienvenida', 'cuestionario',
   'Trivia rápida de bienvenida',
   'Responde estas preguntas para ver qué tanto sabes antes de empezar. Elige una opción por pregunta.',
   '{}', $json$[
-  {"prompt": "¿Cuál de estos datos es información personal que conviene proteger?",
-   "options": ["El clima de tu ciudad", "Tu dirección de residencia", "El nombre de tu canción favorita del año pasado", "La capital de Colombia"],
-   "correct": 2, "concept": "privacidad",
-   "explanation": "La dirección permite ubicarte físicamente; es un dato personal que no debe publicarse."},
-  {"prompt": "Un amigo te pide por chat el código que te llegó por SMS. ¿Qué haces?",
-   "options": ["Se lo envío, es mi amigo", "Se lo envío solo si es urgente", "No lo comparto y le confirmo por otro medio si de verdad es él", "Lo publico en mi estado"],
-   "correct": 3, "concept": "phishing",
-   "explanation": "Es una táctica común para robar cuentas: los códigos de verificación nunca se comparten."},
-  {"prompt": "¿Qué es la ciberseguridad?",
-   "options": ["Un tipo de videojuego", "El conjunto de prácticas para proteger dispositivos, cuentas y datos", "Una red social", "Un programa para descargar música"],
-   "correct": 2, "concept": "ciberseguridad",
-   "explanation": "La ciberseguridad reúne hábitos y herramientas para proteger la información y los dispositivos."}
+  {"enunciado": "¿Cuál de estos datos es información personal que conviene proteger?",
+   "opciones": ["El clima de tu ciudad", "Tu dirección de residencia", "El nombre de tu canción favorita del año pasado", "La capital de Colombia"],
+   "correcta": 2, "concepto": "privacidad",
+   "explicacion": "La dirección permite ubicarte físicamente; es un dato personal que no debe publicarse."},
+  {"enunciado": "Un amigo te pide por chat el código que te llegó por SMS. ¿Qué haces?",
+   "opciones": ["Se lo envío, es mi amigo", "Se lo envío solo si es urgente", "No lo comparto y le confirmo por otro medio si de verdad es él", "Lo publico en mi estado"],
+   "correcta": 3, "concepto": "phishing",
+   "explicacion": "Es una táctica común para robar cuentas: los códigos de verificación nunca se comparten."},
+  {"enunciado": "¿Qué es la ciberseguridad?",
+   "opciones": ["Un tipo de videojuego", "El conjunto de prácticas para proteger dispositivos, cuentas y datos", "Una red social", "Un programa para descargar música"],
+   "correcta": 2, "concepto": "ciberseguridad",
+   "explicacion": "La ciberseguridad reúne hábitos y herramientas para proteger la información y los dispositivos."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-estudiantes', 'que-es-la-huella-digital', 'word_search',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'que-es-la-huella-digital', 'sopa_letras',
   'Sopa de letras: huella digital',
   'Encuentra en la cuadrícula las palabras relacionadas con la huella digital. Pueden estar en horizontal, vertical o diagonal.',
-  '{"words": ["HUELLA", "PERFIL", "COOKIES", "PRIVACIDAD", "ETIQUETA", "UBICACION", "HISTORIAL"], "grid_size": 12}',
+  '{"palabras": ["HUELLA", "PERFIL", "COOKIES", "PRIVACIDAD", "ETIQUETA", "UBICACION", "HISTORIAL"], "tamano_cuadricula": 12}',
   '[]');
 
-select pg_temp.seed_activity('ruta-estudiantes', 'verificacion-en-dos-pasos', 'true_false',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'verificacion-en-dos-pasos', 'verdadero_falso',
   'Verdadero o falso: contraseñas y doble factor',
   'Lee cada afirmación y decide si es verdadera o falsa.',
   '{}', $json$[
-  {"prompt": "Una contraseña larga hecha con varias palabras al azar puede ser más segura que una corta con símbolos.",
-   "answer": true, "concept": "contrasenas",
-   "explanation": "La longitud es el factor que más dificulta los ataques de fuerza bruta."},
-  {"prompt": "Usar la misma contraseña en todas tus cuentas es seguro si es muy difícil.",
-   "answer": false, "concept": "contrasenas",
-   "explanation": "Si una página se filtra, los atacantes prueban esa clave en todas tus otras cuentas."},
-  {"prompt": "Con la verificación en dos pasos, alguien que robe tu contraseña aún necesita un segundo factor para entrar.",
-   "answer": true, "concept": "doble-factor",
-   "explanation": "El segundo factor (código o llave) está en tu poder, no en la contraseña robada."},
-  {"prompt": "Si te llega un código de verificación que no pediste, puedes ignorarlo sin cambiar tu contraseña.",
-   "answer": false, "concept": "doble-factor",
-   "explanation": "Un código no solicitado indica que alguien conoce tu contraseña: cámbiala cuanto antes."}
+  {"enunciado": "Una contraseña larga hecha con varias palabras al azar puede ser más segura que una corta con símbolos.",
+   "respuesta": true, "concepto": "contrasenas",
+   "explicacion": "La longitud es el factor que más dificulta los ataques de fuerza bruta."},
+  {"enunciado": "Usar la misma contraseña en todas tus cuentas es seguro si es muy difícil.",
+   "respuesta": false, "concepto": "contrasenas",
+   "explicacion": "Si una página se filtra, los atacantes prueban esa clave en todas tus otras cuentas."},
+  {"enunciado": "Con la verificación en dos pasos, alguien que robe tu contraseña aún necesita un segundo factor para entrar.",
+   "respuesta": true, "concepto": "doble-factor",
+   "explicacion": "El segundo factor (código o llave) está en tu poder, no en la contraseña robada."},
+  {"enunciado": "Si te llega un código de verificación que no pediste, puedes ignorarlo sin cambiar tu contraseña.",
+   "respuesta": false, "concepto": "doble-factor",
+   "explicacion": "Un código no solicitado indica que alguien conoce tu contraseña: cámbiala cuanto antes."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-estudiantes', 'phishing-en-redes-sociales', 'quiz',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'phishing-en-redes-sociales', 'cuestionario',
   'Cazador de phishing',
   'Analiza cada situación y elige la respuesta más segura.',
   '{}', $json$[
-  {"prompt": "Recibes un mensaje: «Tu cuenta será eliminada en 2 horas, verifica aquí: bit.ly/xyz». ¿Qué señal de phishing tiene?",
-   "options": ["Ninguna, es normal", "Urgencia y enlace acortado sospechoso", "Que llegó de día", "Que está bien escrito"],
-   "correct": 2, "concept": "phishing",
-   "explanation": "La urgencia y los enlaces acortados que ocultan el destino son señales clásicas de phishing."},
-  {"prompt": "¿Cuál es la forma más segura de verificar un aviso de tu red social?",
-   "options": ["Hacer clic en el enlace del mensaje", "Responder el mensaje con tus datos", "Abrir la app oficial y revisar las notificaciones allí", "Reenviarlo a tus amigos"],
-   "correct": 3, "concept": "phishing",
-   "explanation": "Entrar por la app o el sitio oficial evita las páginas falsas que imitan el inicio de sesión."},
-  {"prompt": "¿Qué configuración reduce que desconocidos te contacten?",
-   "options": ["Perfil público", "Permitir mensajes de cualquiera", "Perfil privado y mensajes solo de seguidores aprobados", "Compartir tu número en la biografía"],
-   "correct": 3, "concept": "privacidad",
-   "explanation": "Un perfil privado con mensajes limitados reduce la exposición a estafadores y acosadores."},
-  {"prompt": "Una cuenta con el nombre de tu amigo te pide dinero prestado con urgencia. ¿Qué haces?",
-   "options": ["Envío el dinero rápido", "Le confirmo por llamada u otro medio antes de hacer nada", "Le paso mis datos bancarios", "Le doy mi contraseña para que lo haga él"],
-   "correct": 2, "concept": "phishing",
-   "explanation": "Las cuentas robadas o clonadas se usan para pedir dinero; confirma siempre por otro canal."}
+  {"enunciado": "Recibes un mensaje: «Tu cuenta será eliminada en 2 horas, verifica aquí: bit.ly/xyz». ¿Qué señal de phishing tiene?",
+   "opciones": ["Ninguna, es normal", "Urgencia y enlace acortado sospechoso", "Que llegó de día", "Que está bien escrito"],
+   "correcta": 2, "concepto": "phishing",
+   "explicacion": "La urgencia y los enlaces acortados que ocultan el destino son señales clásicas de phishing."},
+  {"enunciado": "¿Cuál es la forma más segura de verificar un aviso de tu red social?",
+   "opciones": ["Hacer clic en el enlace del mensaje", "Responder el mensaje con tus datos", "Abrir la app oficial y revisar las notificaciones allí", "Reenviarlo a tus amigos"],
+   "correcta": 3, "concepto": "phishing",
+   "explicacion": "Entrar por la app o el sitio oficial evita las páginas falsas que imitan el inicio de sesión."},
+  {"enunciado": "¿Qué configuración reduce que desconocidos te contacten?",
+   "opciones": ["Perfil público", "Permitir mensajes de cualquiera", "Perfil privado y mensajes solo de seguidores aprobados", "Compartir tu número en la biografía"],
+   "correcta": 3, "concepto": "privacidad",
+   "explicacion": "Un perfil privado con mensajes limitados reduce la exposición a estafadores y acosadores."},
+  {"enunciado": "Una cuenta con el nombre de tu amigo te pide dinero prestado con urgencia. ¿Qué haces?",
+   "opciones": ["Envío el dinero rápido", "Le confirmo por llamada u otro medio antes de hacer nada", "Le paso mis datos bancarios", "Le doy mi contraseña para que lo haga él"],
+   "correcta": 2, "concepto": "phishing",
+   "explicacion": "Las cuentas robadas o clonadas se usan para pedir dinero; confirma siempre por otro canal."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-estudiantes', 'tipos-de-malware', 'quiz',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'tipos-de-malware', 'cuestionario',
   'Trivia de malware',
   'Identifica cada tipo de malware y la mejor forma de protegerte.',
   '{}', $json$[
-  {"prompt": "¿Qué tipo de malware cifra tus archivos y pide un pago para devolverlos?",
-   "options": ["Adware", "Ransomware", "Spyware", "Cookie"],
-   "correct": 2, "concept": "malware",
-   "explanation": "El ransomware secuestra la información; las copias de seguridad evitan depender del rescate."},
-  {"prompt": "Descargas un juego «gratis» de una página desconocida y empieza a enviar tus datos a terceros. Es un…",
-   "options": ["Troyano", "Firewall", "Navegador", "Antivirus"],
-   "correct": 1, "concept": "malware",
-   "explanation": "El troyano se disfraza de programa útil para colarse en el dispositivo."},
-  {"prompt": "¿Cuál es la fuente más segura para instalar apps?",
-   "options": ["Un enlace de un grupo de chat", "Una página de descargas piratas", "La tienda oficial del sistema", "Una memoria USB prestada"],
-   "correct": 3, "concept": "malware",
-   "explanation": "Las tiendas oficiales revisan las apps y retiran las maliciosas; no es infalible, pero reduce mucho el riesgo."},
-  {"prompt": "¿Por qué es importante instalar las actualizaciones del sistema?",
-   "options": ["Solo cambian los colores", "Corrigen fallas de seguridad que el malware aprovecha", "Hacen el celular más lento a propósito", "No sirven para nada"],
-   "correct": 2, "concept": "actualizaciones",
-   "explanation": "Muchas actualizaciones cierran vulnerabilidades conocidas que usan los atacantes."}
+  {"enunciado": "¿Qué tipo de malware cifra tus archivos y pide un pago para devolverlos?",
+   "opciones": ["Adware", "Ransomware", "Spyware", "Cookie"],
+   "correcta": 2, "concepto": "malware",
+   "explicacion": "El ransomware secuestra la información; las copias de seguridad evitan depender del rescate."},
+  {"enunciado": "Descargas un juego «gratis» de una página desconocida y empieza a enviar tus datos a terceros. Es un…",
+   "opciones": ["Troyano", "Firewall", "Navegador", "Antivirus"],
+   "correcta": 1, "concepto": "malware",
+   "explicacion": "El troyano se disfraza de programa útil para colarse en el dispositivo."},
+  {"enunciado": "¿Cuál es la fuente más segura para instalar apps?",
+   "opciones": ["Un enlace de un grupo de chat", "Una página de descargas piratas", "La tienda oficial del sistema", "Una memoria USB prestada"],
+   "correcta": 3, "concepto": "malware",
+   "explicacion": "Las tiendas oficiales revisan las apps y retiran las maliciosas; no es infalible, pero reduce mucho el riesgo."},
+  {"enunciado": "¿Por qué es importante instalar las actualizaciones del sistema?",
+   "opciones": ["Solo cambian los colores", "Corrigen fallas de seguridad que el malware aprovecha", "Hacen el celular más lento a propósito", "No sirven para nada"],
+   "correcta": 2, "concepto": "actualizaciones",
+   "explicacion": "Muchas actualizaciones cierran vulnerabilidades conocidas que usan los atacantes."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-estudiantes', 'seguridad-biometrica', 'true_false',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'seguridad-biometrica', 'verdadero_falso',
   'Verdadero o falso: biometría',
   'Decide si cada afirmación sobre la seguridad biométrica es verdadera o falsa.',
   '{}', $json$[
-  {"prompt": "Si tu huella dactilar se filtra, puedes cambiarla como una contraseña.",
-   "answer": false, "concept": "biometria",
-   "explanation": "Los rasgos biométricos son permanentes; por eso conviene combinarlos con un PIN o contraseña."},
-  {"prompt": "Algunos sistemas de reconocimiento facial básicos pueden engañarse con una foto.",
-   "answer": true, "concept": "biometria",
-   "explanation": "Los sistemas sin detección de profundidad o de vida pueden aceptar una imagen plana."},
-  {"prompt": "La biometría puede usarse como uno de los factores de la verificación en dos pasos.",
-   "answer": true, "concept": "biometria",
-   "explanation": "Es un factor de «algo que eres», que se combina con «algo que sabes» o «algo que tienes»."}
+  {"enunciado": "Si tu huella dactilar se filtra, puedes cambiarla como una contraseña.",
+   "respuesta": false, "concepto": "biometria",
+   "explicacion": "Los rasgos biométricos son permanentes; por eso conviene combinarlos con un PIN o contraseña."},
+  {"enunciado": "Algunos sistemas de reconocimiento facial básicos pueden engañarse con una foto.",
+   "respuesta": true, "concepto": "biometria",
+   "explicacion": "Los sistemas sin detección de profundidad o de vida pueden aceptar una imagen plana."},
+  {"enunciado": "La biometría puede usarse como uno de los factores de la verificación en dos pasos.",
+   "respuesta": true, "concepto": "biometria",
+   "explicacion": "Es un factor de «algo que eres», que se combina con «algo que sabes» o «algo que tienes»."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-estudiantes', 'seguridad-en-la-nube', 'word_search',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'seguridad-en-la-nube', 'sopa_letras',
   'Sopa de letras: la nube',
   'Encuentra las palabras clave sobre seguridad en la nube.',
-  '{"words": ["NUBE", "RESPALDO", "CIFRADO", "ENLACE", "PERMISOS", "SINCRONIZAR", "CUENTA"], "grid_size": 12}',
+  '{"palabras": ["NUBE", "RESPALDO", "CIFRADO", "ENLACE", "PERMISOS", "SINCRONIZAR", "CUENTA"], "tamano_cuadricula": 12}',
   '[]');
 
-select pg_temp.seed_activity('ruta-estudiantes', 'que-es-un-firewall', 'quiz',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'que-es-un-firewall', 'cuestionario',
   'Defensor del firewall',
   'Elige la respuesta correcta sobre cómo funciona un firewall.',
   '{}', $json$[
-  {"prompt": "¿Cuál es la función principal de un firewall?",
-   "options": ["Acelerar el internet", "Filtrar el tráfico de red permitiendo o bloqueando conexiones según reglas", "Guardar contraseñas", "Borrar virus de los archivos"],
-   "correct": 2, "concept": "firewall",
-   "explanation": "El firewall actúa como portero: decide qué conexiones pasan según reglas definidas."},
-  {"prompt": "Un juego te pide desactivar el firewall para funcionar. ¿Qué es lo más seguro?",
-   "options": ["Desactivarlo para siempre", "Mantenerlo activo y, si confías en el juego, permitir solo ese programa", "Apagar también el antivirus", "Desinstalar el sistema operativo"],
-   "correct": 2, "concept": "firewall",
-   "explanation": "Crear una excepción para un programa confiable es mucho más seguro que apagar toda la protección."},
-  {"prompt": "¿Qué amenaza NO detiene un firewall por sí solo?",
-   "options": ["Una conexión entrante no autorizada", "Un puerto abierto sin necesidad", "Un correo de phishing que te convence de entregar tu contraseña", "Un intento de acceso remoto bloqueado por reglas"],
-   "correct": 3, "concept": "firewall",
-   "explanation": "El phishing engaña a la persona, no a la red; por eso el criterio propio sigue siendo clave."}
+  {"enunciado": "¿Cuál es la función principal de un firewall?",
+   "opciones": ["Acelerar el internet", "Filtrar el tráfico de red permitiendo o bloqueando conexiones según reglas", "Guardar contraseñas", "Borrar virus de los archivos"],
+   "correcta": 2, "concepto": "firewall",
+   "explicacion": "El firewall actúa como portero: decide qué conexiones pasan según reglas definidas."},
+  {"enunciado": "Un juego te pide desactivar el firewall para funcionar. ¿Qué es lo más seguro?",
+   "opciones": ["Desactivarlo para siempre", "Mantenerlo activo y, si confías en el juego, permitir solo ese programa", "Apagar también el antivirus", "Desinstalar el sistema operativo"],
+   "correcta": 2, "concepto": "firewall",
+   "explicacion": "Crear una excepción para un programa confiable es mucho más seguro que apagar toda la protección."},
+  {"enunciado": "¿Qué amenaza NO detiene un firewall por sí solo?",
+   "opciones": ["Una conexión entrante no autorizada", "Un puerto abierto sin necesidad", "Un correo de phishing que te convence de entregar tu contraseña", "Un intento de acceso remoto bloqueado por reglas"],
+   "correcta": 3, "concepto": "firewall",
+   "explicacion": "El phishing engaña a la persona, no a la red; por eso el criterio propio sigue siendo clave."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-estudiantes', 'cierre-de-la-ruta', 'quiz',
+select pg_temp.sembrar_actividad('ruta-estudiantes', 'cierre-de-la-ruta', 'cuestionario',
   'Repaso final de la ruta',
   'Repasa los temas principales de la ruta. Necesitas 60 % para aprobar.',
   '{}', $json$[
-  {"prompt": "¿Cuál de estas publicaciones expone más tu huella digital?",
-   "options": ["Una foto de un paisaje sin ubicación", "Una foto con uniforme del colegio y ubicación en tiempo real", "Un dibujo hecho por ti", "Una reseña de un libro"],
-   "correct": 2, "concept": "huella-digital",
-   "explanation": "El uniforme y la ubicación revelan dónde encontrarte a diario."},
-  {"prompt": "¿Qué combinación protege mejor una cuenta?",
-   "options": ["Contraseña corta y fácil de recordar", "Contraseña única y larga más verificación en dos pasos", "La misma contraseña en todo", "Guardar la contraseña en una nota pública"],
-   "correct": 2, "concept": "contrasenas",
-   "explanation": "Una clave única y larga con un segundo factor bloquea la mayoría de ataques."},
-  {"prompt": "Compartes una carpeta de la nube con «cualquier persona con el enlace». ¿Qué riesgo hay?",
-   "options": ["Ninguno", "Que el enlace llegue a desconocidos y accedan a tus archivos", "Que se borre la carpeta", "Que la nube cobre más"],
-   "correct": 2, "concept": "nube",
-   "explanation": "Los enlaces abiertos se reenvían fácilmente; comparte solo con personas específicas."},
-  {"prompt": "¿Qué deberías hacer antes de abrir un archivo adjunto inesperado?",
-   "options": ["Abrirlo de inmediato", "Verificar con el remitente por otro medio y analizarlo con antivirus", "Reenviarlo a todos tus contactos", "Desactivar el antivirus"],
-   "correct": 2, "concept": "malware",
-   "explanation": "Los adjuntos inesperados son una vía común de malware; verifica antes de abrir."}
+  {"enunciado": "¿Cuál de estas publicaciones expone más tu huella digital?",
+   "opciones": ["Una foto de un paisaje sin ubicación", "Una foto con uniforme del colegio y ubicación en tiempo real", "Un dibujo hecho por ti", "Una reseña de un libro"],
+   "correcta": 2, "concepto": "huella-digital",
+   "explicacion": "El uniforme y la ubicación revelan dónde encontrarte a diario."},
+  {"enunciado": "¿Qué combinación protege mejor una cuenta?",
+   "opciones": ["Contraseña corta y fácil de recordar", "Contraseña única y larga más verificación en dos pasos", "La misma contraseña en todo", "Guardar la contraseña en una nota pública"],
+   "correcta": 2, "concepto": "contrasenas",
+   "explicacion": "Una clave única y larga con un segundo factor bloquea la mayoría de ataques."},
+  {"enunciado": "Compartes una carpeta de la nube con «cualquier persona con el enlace». ¿Qué riesgo hay?",
+   "opciones": ["Ninguno", "Que el enlace llegue a desconocidos y accedan a tus archivos", "Que se borre la carpeta", "Que la nube cobre más"],
+   "correcta": 2, "concepto": "nube",
+   "explicacion": "Los enlaces abiertos se reenvían fácilmente; comparte solo con personas específicas."},
+  {"enunciado": "¿Qué deberías hacer antes de abrir un archivo adjunto inesperado?",
+   "opciones": ["Abrirlo de inmediato", "Verificar con el remitente por otro medio y analizarlo con antivirus", "Reenviarlo a todos tus contactos", "Desactivar el antivirus"],
+   "correcta": 2, "concepto": "malware",
+   "explicacion": "Los adjuntos inesperados son una vía común de malware; verifica antes de abrir."}
 ]$json$::jsonb);
 
 -- -----------------------------------------------------------------------------
 -- Actividades — Ruta Padres
 -- -----------------------------------------------------------------------------
-select pg_temp.seed_activity('ruta-padres', 'bienvenida-ruta-padres', 'quiz',
+select pg_temp.sembrar_actividad('ruta-padres', 'bienvenida-ruta-padres', 'cuestionario',
   'Trivia rápida de bienvenida',
   'Tres preguntas para empezar. Elija una opción por pregunta.',
   '{}', $json$[
-  {"prompt": "¿Cuál es la mejor estrategia para proteger a los hijos en internet?",
-   "options": ["Prohibir todo sin explicar", "Acordar reglas, explicar el porqué y mantener la confianza", "No hablar del tema", "Revisar el celular a escondidas"],
-   "correct": 2, "concept": "acompanamiento",
-   "explanation": "Las reglas acordadas y la confianza hacen que los hijos busquen ayuda cuando la necesitan."},
-  {"prompt": "Un mensaje de texto le pide «actualizar sus datos bancarios» en un enlace. ¿Qué hace?",
-   "options": ["Entro al enlace y actualizo", "Llamo yo al número oficial del banco o entro escribiendo su dirección", "Respondo con mis datos", "Reenvío el mensaje a la familia"],
-   "correct": 2, "concept": "phishing",
-   "explanation": "Los bancos no piden datos por enlaces en SMS; verifique siempre por canales oficiales."},
-  {"prompt": "¿Qué dato NO debería publicar sobre sus hijos?",
-   "options": ["Un logro deportivo sin datos personales", "El nombre del colegio y su horario de salida", "Una frase motivadora", "Una foto de un paisaje"],
-   "correct": 2, "concept": "privacidad",
-   "explanation": "El colegio y el horario permiten ubicar físicamente a un menor."}
+  {"enunciado": "¿Cuál es la mejor estrategia para proteger a los hijos en internet?",
+   "opciones": ["Prohibir todo sin explicar", "Acordar reglas, explicar el porqué y mantener la confianza", "No hablar del tema", "Revisar el celular a escondidas"],
+   "correcta": 2, "concepto": "acompanamiento",
+   "explicacion": "Las reglas acordadas y la confianza hacen que los hijos busquen ayuda cuando la necesitan."},
+  {"enunciado": "Un mensaje de texto le pide «actualizar sus datos bancarios» en un enlace. ¿Qué hace?",
+   "opciones": ["Entro al enlace y actualizo", "Llamo yo al número oficial del banco o entro escribiendo su dirección", "Respondo con mis datos", "Reenvío el mensaje a la familia"],
+   "correcta": 2, "concepto": "phishing",
+   "explicacion": "Los bancos no piden datos por enlaces en SMS; verifique siempre por canales oficiales."},
+  {"enunciado": "¿Qué dato NO debería publicar sobre sus hijos?",
+   "opciones": ["Un logro deportivo sin datos personales", "El nombre del colegio y su horario de salida", "Una frase motivadora", "Una foto de un paisaje"],
+   "correcta": 2, "concepto": "privacidad",
+   "explicacion": "El colegio y el horario permiten ubicar físicamente a un menor."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-padres', 'el-navegador-y-su-uso', 'word_search',
+select pg_temp.sembrar_actividad('ruta-padres', 'el-navegador-y-su-uso', 'sopa_letras',
   'Sopa de letras: el navegador',
   'Encuentre las partes y funciones del navegador escondidas en la cuadrícula.',
-  '{"words": ["NAVEGADOR", "CANDADO", "HISTORIAL", "EXTENSION", "MARCADOR", "DESCARGAS", "COOKIES"], "grid_size": 12}',
+  '{"palabras": ["NAVEGADOR", "CANDADO", "HISTORIAL", "EXTENSION", "MARCADOR", "DESCARGAS", "COOKIES"], "tamano_cuadricula": 12}',
   '[]');
 
-select pg_temp.seed_activity('ruta-padres', 'como-detectar-noticias-falsas', 'true_false',
+select pg_temp.sembrar_actividad('ruta-padres', 'como-detectar-noticias-falsas', 'verdadero_falso',
   'Verdadero o falso: noticias falsas',
   'Lea cada afirmación y decida si es verdadera o falsa.',
   '{}', $json$[
-  {"prompt": "Si una noticia la comparten muchas personas en el grupo familiar, seguro es verdadera.",
-   "answer": false, "concept": "fake-news",
-   "explanation": "La cantidad de veces que se comparte no prueba nada; las noticias falsas se viralizan por emoción."},
-  {"prompt": "Una búsqueda inversa de imágenes ayuda a saber si una foto fue sacada de contexto.",
-   "answer": true, "concept": "fake-news",
-   "explanation": "Permite encontrar dónde y cuándo apareció la imagen por primera vez."},
-  {"prompt": "Los titulares que provocan indignación o miedo extremo merecen verificación antes de compartirse.",
-   "answer": true, "concept": "fake-news",
-   "explanation": "Apelar a emociones fuertes es una técnica típica de la desinformación."},
-  {"prompt": "Una noticia antigua no puede circular como si fuera nueva.",
-   "answer": false, "concept": "fake-news",
-   "explanation": "Es muy común reciclar noticias viejas; revise siempre la fecha de publicación."}
+  {"enunciado": "Si una noticia la comparten muchas personas en el grupo familiar, seguro es verdadera.",
+   "respuesta": false, "concepto": "fake-news",
+   "explicacion": "La cantidad de veces que se comparte no prueba nada; las noticias falsas se viralizan por emoción."},
+  {"enunciado": "Una búsqueda inversa de imágenes ayuda a saber si una foto fue sacada de contexto.",
+   "respuesta": true, "concepto": "fake-news",
+   "explicacion": "Permite encontrar dónde y cuándo apareció la imagen por primera vez."},
+  {"enunciado": "Los titulares que provocan indignación o miedo extremo merecen verificación antes de compartirse.",
+   "respuesta": true, "concepto": "fake-news",
+   "explicacion": "Apelar a emociones fuertes es una técnica típica de la desinformación."},
+  {"enunciado": "Una noticia antigua no puede circular como si fuera nueva.",
+   "respuesta": false, "concepto": "fake-news",
+   "explicacion": "Es muy común reciclar noticias viejas; revise siempre la fecha de publicación."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-padres', 'identidad-digital-familiar', 'quiz',
+select pg_temp.sembrar_actividad('ruta-padres', 'identidad-digital-familiar', 'cuestionario',
   'Trivia de identidad digital',
   'Elija la respuesta correcta sobre identidad digital en familia.',
   '{}', $json$[
-  {"prompt": "¿Qué es la identidad digital?",
-   "options": ["El número de la cédula", "La imagen que otros se forman de nosotros a partir de lo que hay en internet", "La contraseña del correo", "El modelo del celular"],
-   "correct": 2, "concept": "huella-digital",
-   "explanation": "Se construye con perfiles, publicaciones y lo que otros publican sobre nosotros."},
-  {"prompt": "¿Qué es el sharenting?",
-   "options": ["Compartir el Wi-Fi con vecinos", "Que los padres publiquen en exceso fotos e información de sus hijos", "Un tipo de virus", "Una red social para niños"],
-   "correct": 2, "concept": "privacidad",
-   "explanation": "Publicar en exceso sobre los hijos construye su identidad digital sin su consentimiento."},
-  {"prompt": "¿Qué conviene hacer antes de publicar una foto de su hijo adolescente?",
-   "options": ["Publicarla sin preguntar", "Pedirle permiso y revisar que no muestre datos de ubicación", "Etiquetar el colegio", "Ponerla como pública para que la vean más"],
-   "correct": 2, "concept": "privacidad",
-   "explanation": "Pedir permiso enseña respeto por la privacidad y evita exponer datos sensibles."}
+  {"enunciado": "¿Qué es la identidad digital?",
+   "opciones": ["El número de la cédula", "La imagen que otros se forman de nosotros a partir de lo que hay en internet", "La contraseña del correo", "El modelo del celular"],
+   "correcta": 2, "concepto": "huella-digital",
+   "explicacion": "Se construye con perfiles, publicaciones y lo que otros publican sobre nosotros."},
+  {"enunciado": "¿Qué es el sharenting?",
+   "opciones": ["Compartir el Wi-Fi con vecinos", "Que los padres publiquen en exceso fotos e información de sus hijos", "Un tipo de virus", "Una red social para niños"],
+   "correcta": 2, "concepto": "privacidad",
+   "explicacion": "Publicar en exceso sobre los hijos construye su identidad digital sin su consentimiento."},
+  {"enunciado": "¿Qué conviene hacer antes de publicar una foto de su hijo adolescente?",
+   "opciones": ["Publicarla sin preguntar", "Pedirle permiso y revisar que no muestre datos de ubicación", "Etiquetar el colegio", "Ponerla como pública para que la vean más"],
+   "correcta": 2, "concepto": "privacidad",
+   "explicacion": "Pedir permiso enseña respeto por la privacidad y evita exponer datos sensibles."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-padres', 'delitos-informaticos-y-denuncia', 'quiz',
+select pg_temp.sembrar_actividad('ruta-padres', 'delitos-informaticos-y-denuncia', 'cuestionario',
   '¿Qué haría usted? Delitos informáticos',
   'Elija la acción correcta ante cada situación.',
   '{}', $json$[
-  {"prompt": "¿Qué ley colombiana tipifica los delitos informáticos?",
-   "options": ["Ley 1273 de 2009", "Ley 100 de 1993", "Ley 30 de 1992", "Ley 115 de 1994"],
-   "correct": 1, "concept": "delitos-informaticos",
-   "explanation": "La Ley 1273 de 2009 creó el bien jurídico de la protección de la información y de los datos."},
-  {"prompt": "Su hijo recibe amenazas de publicar fotos suyas si no paga. ¿Qué es lo primero?",
-   "options": ["Pagar para que se detenga", "Borrar la conversación", "Guardar pruebas, no pagar y denunciar", "Responder con amenazas"],
-   "correct": 3, "concept": "delitos-informaticos",
-   "explanation": "Las pruebas son clave para la denuncia; pagar no garantiza que la extorsión termine."},
-  {"prompt": "Alguien creó un perfil falso con el nombre y las fotos de usted. ¿Cómo se llama este delito?",
-   "options": ["Phishing", "Suplantación de identidad", "Spam", "Adware"],
-   "correct": 2, "concept": "delitos-informaticos",
-   "explanation": "Usar la identidad de otra persona sin permiso es suplantación; repórtelo en la red y denuncie."}
+  {"enunciado": "¿Qué ley colombiana tipifica los delitos informáticos?",
+   "opciones": ["Ley 1273 de 2009", "Ley 100 de 1993", "Ley 30 de 1992", "Ley 115 de 1994"],
+   "correcta": 1, "concepto": "delitos-informaticos",
+   "explicacion": "La Ley 1273 de 2009 creó el bien jurídico de la protección de la información y de los datos."},
+  {"enunciado": "Su hijo recibe amenazas de publicar fotos suyas si no paga. ¿Qué es lo primero?",
+   "opciones": ["Pagar para que se detenga", "Borrar la conversación", "Guardar pruebas, no pagar y denunciar", "Responder con amenazas"],
+   "correcta": 3, "concepto": "delitos-informaticos",
+   "explicacion": "Las pruebas son clave para la denuncia; pagar no garantiza que la extorsión termine."},
+  {"enunciado": "Alguien creó un perfil falso con el nombre y las fotos de usted. ¿Cómo se llama este delito?",
+   "opciones": ["Phishing", "Suplantación de identidad", "Spam", "Adware"],
+   "correcta": 2, "concepto": "delitos-informaticos",
+   "explicacion": "Usar la identidad de otra persona sin permiso es suplantación; repórtelo en la red y denuncie."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-padres', 'redes-sociales-seguras', 'true_false',
+select pg_temp.sembrar_actividad('ruta-padres', 'redes-sociales-seguras', 'verdadero_falso',
   'Verdadero o falso: redes sociales',
   'Decida si cada afirmación sobre redes sociales es verdadera o falsa.',
   '{}', $json$[
-  {"prompt": "La mayoría de redes sociales exige una edad mínima de 13 años.",
-   "answer": true, "concept": "privacidad",
-   "explanation": "Mentir sobre la edad quita protecciones pensadas para menores."},
-  {"prompt": "Un perfil público es igual de seguro que uno privado si no se publican fotos.",
-   "answer": false, "concept": "privacidad",
-   "explanation": "Un perfil público expone seguidores, comentarios y datos que facilitan el contacto de desconocidos."},
-  {"prompt": "Desactivar la ubicación en las publicaciones reduce riesgos para los menores.",
-   "answer": true, "concept": "privacidad",
-   "explanation": "La ubicación revela rutinas y lugares frecuentes."}
+  {"enunciado": "La mayoría de redes sociales exige una edad mínima de 13 años.",
+   "respuesta": true, "concepto": "privacidad",
+   "explicacion": "Mentir sobre la edad quita protecciones pensadas para menores."},
+  {"enunciado": "Un perfil público es igual de seguro que uno privado si no se publican fotos.",
+   "respuesta": false, "concepto": "privacidad",
+   "explicacion": "Un perfil público expone seguidores, comentarios y datos que facilitan el contacto de desconocidos."},
+  {"enunciado": "Desactivar la ubicación en las publicaciones reduce riesgos para los menores.",
+   "respuesta": true, "concepto": "privacidad",
+   "explicacion": "La ubicación revela rutinas y lugares frecuentes."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-padres', 'configurar-control-parental-paso-a-paso', 'quiz',
+select pg_temp.sembrar_actividad('ruta-padres', 'configurar-control-parental-paso-a-paso', 'cuestionario',
   'Simulador de control parental',
   'Responda cómo configuraría el control parental en casa.',
   '{}', $json$[
-  {"prompt": "¿Cuál es un buen primer paso al configurar el control parental?",
-   "options": ["Instalarlo a escondidas", "Conversar con su hijo sobre las reglas y crear un perfil supervisado", "Quitarle el celular para siempre", "Darle su contraseña de administrador"],
-   "correct": 2, "concept": "control-parental",
-   "explanation": "Involucrar al menor facilita que respete las reglas y mantiene la confianza."},
-  {"prompt": "¿Qué función evita compras o descargas sin su autorización?",
-   "options": ["Modo avión", "Aprobación de descargas y compras", "Brillo automático", "Modo oscuro"],
-   "correct": 2, "concept": "control-parental",
-   "explanation": "La aprobación hace que cada descarga o compra requiera su visto bueno."},
-  {"prompt": "¿Por qué proteger la configuración con un PIN?",
-   "options": ["Para que el menor no desactive los controles", "Para que el celular cargue más rápido", "Porque lo exige la ley", "No es necesario"],
-   "correct": 1, "concept": "control-parental",
-   "explanation": "Sin PIN, cualquiera podría cambiar o quitar las restricciones."},
-  {"prompt": "Configurar el control parental en el router de la casa permite…",
-   "options": ["Proteger solo un celular", "Aplicar filtros a todos los dispositivos conectados a esa red", "Aumentar la velocidad del internet", "Ver las contraseñas de todos"],
-   "correct": 2, "concept": "control-parental",
-   "explanation": "El router filtra el tráfico de todos los equipos conectados a la red del hogar."}
+  {"enunciado": "¿Cuál es un buen primer paso al configurar el control parental?",
+   "opciones": ["Instalarlo a escondidas", "Conversar con su hijo sobre las reglas y crear un perfil supervisado", "Quitarle el celular para siempre", "Darle su contraseña de administrador"],
+   "correcta": 2, "concepto": "control-parental",
+   "explicacion": "Involucrar al menor facilita que respete las reglas y mantiene la confianza."},
+  {"enunciado": "¿Qué función evita compras o descargas sin su autorización?",
+   "opciones": ["Modo avión", "Aprobación de descargas y compras", "Brillo automático", "Modo oscuro"],
+   "correcta": 2, "concepto": "control-parental",
+   "explicacion": "La aprobación hace que cada descarga o compra requiera su visto bueno."},
+  {"enunciado": "¿Por qué proteger la configuración con un PIN?",
+   "opciones": ["Para que el menor no desactive los controles", "Para que el celular cargue más rápido", "Porque lo exige la ley", "No es necesario"],
+   "correcta": 1, "concepto": "control-parental",
+   "explicacion": "Sin PIN, cualquiera podría cambiar o quitar las restricciones."},
+  {"enunciado": "Configurar el control parental en el router de la casa permite…",
+   "opciones": ["Proteger solo un celular", "Aplicar filtros a todos los dispositivos conectados a esa red", "Aumentar la velocidad del internet", "Ver las contraseñas de todos"],
+   "correcta": 2, "concepto": "control-parental",
+   "explicacion": "El router filtra el tráfico de todos los equipos conectados a la red del hogar."}
 ]$json$::jsonb);
 
-select pg_temp.seed_activity('ruta-padres', 'aplicaciones-de-seguridad', 'word_search',
+select pg_temp.sembrar_actividad('ruta-padres', 'aplicaciones-de-seguridad', 'sopa_letras',
   'Sopa de letras: aplicaciones de seguridad',
   'Encuentre los nombres de las herramientas de seguridad que vimos en la lección.',
-  '{"words": ["ANTIVIRUS", "GESTOR", "VPN", "ACTUALIZAR", "RESPALDO", "AUTENTICADOR", "BLOQUEO"], "grid_size": 12}',
+  '{"palabras": ["ANTIVIRUS", "GESTOR", "VPN", "ACTUALIZAR", "RESPALDO", "AUTENTICADOR", "BLOQUEO"], "tamano_cuadricula": 12}',
   '[]');
 
-select pg_temp.seed_activity('ruta-padres', 'ataques-ciberneticos-comunes', 'quiz',
+select pg_temp.sembrar_actividad('ruta-padres', 'ataques-ciberneticos-comunes', 'cuestionario',
   'Esquiva el ataque',
   'Identifique cada ataque y la reacción más segura.',
   '{}', $json$[
-  {"prompt": "Lo llaman «del banco» y le piden la clave que le llegó por SMS para «bloquear un fraude». Es…",
-   "options": ["Un servicio normal del banco", "Vishing: fraude por llamada telefónica", "Una actualización del celular", "Un firewall"],
-   "correct": 2, "concept": "phishing",
-   "explanation": "Ningún banco pide claves ni códigos por teléfono; cuelgue y llame al número oficial."},
-  {"prompt": "Los archivos del computador familiar aparecen cifrados y piden un pago. ¿Qué ataque es?",
-   "options": ["Ransomware", "Spam", "Cookies", "Actualización automática"],
-   "correct": 1, "concept": "malware",
-   "explanation": "El ransomware secuestra los archivos; las copias de seguridad permiten recuperarlos sin pagar."},
-  {"prompt": "Un contacto le escribe: «te envié un código de 6 dígitos por error, pásamelo». ¿Qué busca?",
-   "options": ["Ayudarle", "Robar su cuenta de mensajería", "Saludarle", "Actualizar su app"],
-   "correct": 2, "concept": "phishing",
-   "explanation": "Con ese código pueden registrar su número en otro dispositivo y quedarse con la cuenta."},
-  {"prompt": "Si cayó en un engaño y entregó su contraseña, ¿qué debe hacer primero?",
-   "options": ["Esperar a ver qué pasa", "Cambiar la contraseña, activar la verificación en dos pasos y avisar a su banco si aplica", "Borrar la app", "Contárselo solo a un vecino"],
-   "correct": 2, "concept": "contrasenas",
-   "explanation": "Actuar rápido limita el daño; después conviene denunciar."}
+  {"enunciado": "Lo llaman «del banco» y le piden la clave que le llegó por SMS para «bloquear un fraude». Es…",
+   "opciones": ["Un servicio normal del banco", "Vishing: fraude por llamada telefónica", "Una actualización del celular", "Un firewall"],
+   "correcta": 2, "concepto": "phishing",
+   "explicacion": "Ningún banco pide claves ni códigos por teléfono; cuelgue y llame al número oficial."},
+  {"enunciado": "Los archivos del computador familiar aparecen cifrados y piden un pago. ¿Qué ataque es?",
+   "opciones": ["Ransomware", "Spam", "Cookies", "Actualización automática"],
+   "correcta": 1, "concepto": "malware",
+   "explicacion": "El ransomware secuestra los archivos; las copias de seguridad permiten recuperarlos sin pagar."},
+  {"enunciado": "Un contacto le escribe: «te envié un código de 6 dígitos por error, pásamelo». ¿Qué busca?",
+   "opciones": ["Ayudarle", "Robar su cuenta de mensajería", "Saludarle", "Actualizar su app"],
+   "correcta": 2, "concepto": "phishing",
+   "explicacion": "Con ese código pueden registrar su número en otro dispositivo y quedarse con la cuenta."},
+  {"enunciado": "Si cayó en un engaño y entregó su contraseña, ¿qué debe hacer primero?",
+   "opciones": ["Esperar a ver qué pasa", "Cambiar la contraseña, activar la verificación en dos pasos y avisar a su banco si aplica", "Borrar la app", "Contárselo solo a un vecino"],
+   "correcta": 2, "concepto": "contrasenas",
+   "explicacion": "Actuar rápido limita el daño; después conviene denunciar."}
 ]$json$::jsonb);
 
 commit;

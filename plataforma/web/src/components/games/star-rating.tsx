@@ -29,7 +29,7 @@ export function StarRating({ attemptId }: { attemptId: string }) {
 
   return (
     // No se deshabilita el fieldset mientras guarda: con el teclado (flechas) cada cambio envía
-    // la calificación y deshabilitarlo haría perder el foco. `rate_attempt` es idempotente.
+    // la calificación y deshabilitarlo haría perder el foco. `calificar_intento` es idempotente.
     <fieldset className="flex flex-col gap-2" aria-busy={pending}>
       <legend className="mb-2 text-sm font-medium">¿Qué te pareció esta actividad?</legend>
       <div className="flex items-center gap-1" onMouseLeave={() => setHover(null)}>

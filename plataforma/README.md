@@ -35,11 +35,11 @@ Al terminar:
 
 En el primer arranque la base de datos aplica las migraciones y el contenido de los cursos, y el contenedor `seed-users` crea los usuarios demo:
 
-| Correo | Contraseña | Rol |
+| Correo | Contraseña | Rol (`rol_usuario`) |
 | --- | --- | --- |
-| `docente@ciberfamilias.local` | `Docente123!` | Docente (ve `/docente`) |
-| `estudiante@ciberfamilias.local` | `Estudiante123!` | Estudiante de grado 11 |
-| `padre@ciberfamilias.local` | `Padre123!` | Padre o cuidador |
+| `docente@ciberfamilias.local` | `Docente123!` | `docente` (ve `/docente`) |
+| `estudiante@ciberfamilias.local` | `Estudiante123!` | `estudiante` (grado 11) |
+| `padre@ciberfamilias.local` | `Padre123!` | `acudiente` (padre o cuidador) |
 
 ## Desarrollo
 
@@ -98,5 +98,5 @@ plataforma/
 ## Seguridad
 
 - Los secretos se generan por equipo y `.env` no se versiona.
-- La seguridad de los datos vive en la base de datos (RLS); el navegador no puede leer las respuestas correctas y el puntaje se calcula en Postgres.
+- La seguridad de los datos vive en la base de datos (RLS); el navegador no puede leer las respuestas correctas (`opciones_pregunta.es_correcta`) y el puntaje se calcula en Postgres (`enviar_intento_actividad`).
 - Los puertos de Postgres, Supabase y Valkey solo escuchan en `127.0.0.1`.

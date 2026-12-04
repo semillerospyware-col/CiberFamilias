@@ -29,14 +29,14 @@ crear() {
   fi
 }
 
-crear "docente@ciberfamilias.local" "Docente123!" '{"full_name":"Docente Demo","role":"student"}'
-crear "estudiante@ciberfamilias.local" "Estudiante123!" '{"full_name":"Estudiante Demo","role":"student","grade":11}'
-crear "padre@ciberfamilias.local" "Padre123!" '{"full_name":"Padre Demo","role":"guardian"}'
+crear "docente@ciberfamilias.local" "Docente123!" '{"nombre_completo":"Docente Demo","rol":"estudiante"}'
+crear "estudiante@ciberfamilias.local" "Estudiante123!" '{"nombre_completo":"Estudiante Demo","rol":"estudiante","grado":11}'
+crear "padre@ciberfamilias.local" "Padre123!" '{"nombre_completo":"Padre Demo","rol":"acudiente"}'
 
-# El registro nunca concede el rol de docente (lo impide handle_new_user): se asigna aquí, con acceso directo a la BD.
+# El registro nunca concede el rol de docente (lo impide crear_perfil_nuevo_usuario): se asigna aquí, con acceso directo a la BD.
 export PGPASSWORD="${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}"
 psql -h db -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c \
-  "update public.profiles set role = 'teacher', grade = null
+  "update public.perfiles set rol = 'docente', grado = null
      where id = (select id from auth.users where email = 'docente@ciberfamilias.local');"
 
 echo "seed-users: listo"

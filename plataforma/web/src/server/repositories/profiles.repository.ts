@@ -4,8 +4,8 @@ import type { AppSupabaseClient } from "@/server/supabase/server";
 
 export async function findProfileById(client: AppSupabaseClient, userId: string) {
   const { data, error } = await client
-    .from("profiles")
-    .select("id, full_name, role, grade")
+    .from("perfiles")
+    .select("id, nombre_completo, rol, grado")
     .eq("id", userId)
     .maybeSingle();
   assertNoError("profiles.findProfileById", error);

@@ -10,10 +10,10 @@ function isUniqueViolation(error: { code?: string } | null): boolean {
 
 export async function isEnrolled(client: AppSupabaseClient, userId: string, courseId: string): Promise<boolean> {
   const { data, error } = await client
-    .from("enrollments")
-    .select("course_id")
-    .eq("user_id", userId)
-    .eq("course_id", courseId)
+    .from("inscripciones")
+    .select("curso_id")
+    .eq("usuario_id", userId)
+    .eq("curso_id", courseId)
     .maybeSingle();
   assertNoError("progress.isEnrolled", error);
   return data !== null;
@@ -21,7 +21,7 @@ export async function isEnrolled(client: AppSupabaseClient, userId: string, cour
 
 /** Inscribe al usuario; si ya estaba inscrito no hace nada. */
 export async function insertEnrollment(client: AppSupabaseClient, userId: string, courseId: string): Promise<void> {
-  const { error } = await client.from("enrollments").insert({ user_id: userId, course_id: courseId });
+  const { error } = await client.from("inscripciones").insert({ usuario_id: userId, curso_id: courseId });
   if (isUniqueViolation(error)) return;
   assertNoError("progress.insertEnrollment", error);
 }
@@ -34,12 +34,12 @@ export async function listCompletedLessonIds(
 ): Promise<Set<string>> {
   if (lessonIds.length === 0) return new Set();
   const { data, error } = await client
-    .from("lesson_progress")
-    .select("lesson_id")
-    .eq("user_id", userId)
-    .in("lesson_id", lessonIds);
+    .from("progreso_lecciones")
+    .select("leccion_id")
+    .eq("usuario_id", userId)
+    .in("leccion_id", lessonIds);
   assertNoError("progress.listCompletedLessonIds", error);
-  return new Set((data ?? []).map((row) => row.lesson_id));
+  return new Set((data ?? []).map((row) => row.leccion_id));
 }
 
 /**
@@ -47,16 +47,16 @@ export async function listCompletedLessonIds(
  * se conserva la fecha original (RLS solo permite insertar filas propias, no actualizarlas).
  */
 export async function insertLessonProgress(client: AppSupabaseClient, userId: string, lessonId: string): Promise<void> {
-  const { error } = await client.from("lesson_progress").insert({ user_id: userId, lesson_id: lessonId });
+  const { error } = await client.from("progreso_lecciones").insert({ usuario_id: userId, leccion_id: lessonId });
   if (isUniqueViolation(error)) return;
   assertNoError("progress.insertLessonProgress", error);
 }
 
-/** Vista `my_course_progress` (security_invoker): solo cursos inscritos del usuario actual. */
+/** Vista `mi_progreso_cursos` (security_invoker): solo cursos inscritos del usuario actual. */
 export async function listMyCourseProgress(client: AppSupabaseClient) {
   const { data, error } = await client
-    .from("my_course_progress")
-    .select("course_id, completed_lessons, total_lessons, percent");
+    .from("mi_progreso_cursos")
+    .select("curso_id, lecciones_completadas, total_lecciones, porcentaje, curso_slug, curso_titulo");
   assertNoError("progress.listMyCourseProgress", error);
   return data ?? [];
 }

@@ -24,7 +24,7 @@ export async function getMyProgress(): Promise<MyProgress> {
   const progressWithCourses = listMyCourseProgress(supabase).then(async (rows) => {
     const courses = await findCoursesByIds(
       supabase,
-      rows.map((row) => row.course_id),
+      rows.map((row) => row.curso_id),
     );
     return { rows, courses };
   });
@@ -38,12 +38,12 @@ export async function getMyProgress(): Promise<MyProgress> {
   const courseById = new Map(courses.map((course) => [course.id, course]));
   const ordered = [...rows].sort(
     (a, b) =>
-      (courseById.get(a.course_id)?.position ?? Number.MAX_SAFE_INTEGER) -
-      (courseById.get(b.course_id)?.position ?? Number.MAX_SAFE_INTEGER),
+      (courseById.get(a.curso_id)?.posicion ?? Number.MAX_SAFE_INTEGER) -
+      (courseById.get(b.curso_id)?.posicion ?? Number.MAX_SAFE_INTEGER),
   );
 
   return {
-    courses: ordered.map((row) => toCourseProgress(row, courseById.get(row.course_id))),
+    courses: ordered.map((row) => toCourseProgress(row, courseById.get(row.curso_id))),
     recentAttempts: recent.map(toRecentAttempt),
     averageScore: average(scores),
   };

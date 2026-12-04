@@ -8,9 +8,9 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-type UserRole = "student" | "guardian" | "teacher" | "admin";
-type CourseAudience = "students" | "guardians";
-type ActivityType = "quiz" | "true_false" | "word_search";
+type RolUsuario = "estudiante" | "acudiente" | "docente" | "administrador";
+type AudienciaCurso = "estudiantes" | "acudientes";
+type TipoActividad = "cuestionario" | "verdadero_falso" | "sopa_letras";
 
 export type Database = {
   __InternalSupabase: {
@@ -18,596 +18,617 @@ export type Database = {
   };
   public: {
     Tables: {
-      profiles: {
+      actividades: {
         Row: {
           id: string;
-          full_name: string;
-          role: UserRole;
-          grade: number | null;
-          created_at: string;
-          updated_at: string;
+          leccion_id: string;
+          tipo: TipoActividad;
+          titulo: string;
+          instrucciones: string;
+          configuracion: Json;
+          puntaje_aprobacion: number;
+          posicion: number;
+          creado_en: string;
         };
         Insert: {
-          id: string;
-          full_name: string;
-          role?: UserRole;
-          grade?: number | null;
-          created_at?: string;
-          updated_at?: string;
+          id?: string;
+          leccion_id: string;
+          tipo: TipoActividad;
+          titulo: string;
+          instrucciones?: string;
+          configuracion?: Json;
+          puntaje_aprobacion?: number;
+          posicion?: number;
+          creado_en?: string;
         };
         Update: {
           id?: string;
-          full_name?: string;
-          role?: UserRole;
-          grade?: number | null;
-          created_at?: string;
-          updated_at?: string;
+          leccion_id?: string;
+          tipo?: TipoActividad;
+          titulo?: string;
+          instrucciones?: string;
+          configuracion?: Json;
+          puntaje_aprobacion?: number;
+          posicion?: number;
+          creado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_actividades_leccion_id";
+            columns: ["leccion_id"];
+            isOneToOne: false;
+            referencedRelation: "lecciones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      aulas: {
+        Row: {
+          id: string;
+          nombre: string;
+          codigo: string;
+          docente_id: string;
+          creado_en: string;
+        };
+        Insert: {
+          id?: string;
+          nombre: string;
+          codigo?: string;
+          docente_id: string;
+          creado_en?: string;
+        };
+        Update: {
+          id?: string;
+          nombre?: string;
+          codigo?: string;
+          docente_id?: string;
+          creado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_aulas_docente_id";
+            columns: ["docente_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cursos: {
+        Row: {
+          id: string;
+          slug: string;
+          titulo: string;
+          resumen: string;
+          descripcion: string;
+          audiencia: AudienciaCurso;
+          posicion: number;
+          publicado: boolean;
+          creado_por: string | null;
+          creado_en: string;
+          actualizado_en: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          titulo: string;
+          resumen?: string;
+          descripcion?: string;
+          audiencia: AudienciaCurso;
+          posicion?: number;
+          publicado?: boolean;
+          creado_por?: string | null;
+          creado_en?: string;
+          actualizado_en?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          titulo?: string;
+          resumen?: string;
+          descripcion?: string;
+          audiencia?: AudienciaCurso;
+          posicion?: number;
+          publicado?: boolean;
+          creado_por?: string | null;
+          creado_en?: string;
+          actualizado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_cursos_creado_por";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      inscripciones: {
+        Row: {
+          usuario_id: string;
+          curso_id: string;
+          inscrito_en: string;
+          completado_en: string | null;
+        };
+        Insert: {
+          usuario_id: string;
+          curso_id: string;
+          inscrito_en?: string;
+          completado_en?: string | null;
+        };
+        Update: {
+          usuario_id?: string;
+          curso_id?: string;
+          inscrito_en?: string;
+          completado_en?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_inscripciones_usuario_id";
+            columns: ["usuario_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fk_inscripciones_curso_id";
+            columns: ["curso_id"];
+            isOneToOne: false;
+            referencedRelation: "cursos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      intentos_actividad: {
+        Row: {
+          id: string;
+          usuario_id: string;
+          actividad_id: string;
+          puntaje: number;
+          correctas: number;
+          total: number;
+          duracion_segundos: number;
+          calificacion: number | null;
+          creado_en: string;
+        };
+        Insert: {
+          id?: string;
+          usuario_id: string;
+          actividad_id: string;
+          puntaje: number;
+          correctas?: number;
+          total?: number;
+          duracion_segundos?: number;
+          calificacion?: number | null;
+          creado_en?: string;
+        };
+        Update: {
+          id?: string;
+          usuario_id?: string;
+          actividad_id?: string;
+          puntaje?: number;
+          correctas?: number;
+          total?: number;
+          duracion_segundos?: number;
+          calificacion?: number | null;
+          creado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_intentos_actividad_usuario_id";
+            columns: ["usuario_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fk_intentos_actividad_actividad_id";
+            columns: ["actividad_id"];
+            isOneToOne: false;
+            referencedRelation: "actividades";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lecciones: {
+        Row: {
+          id: string;
+          modulo_id: string;
+          posicion: number;
+          slug: string;
+          titulo: string;
+          contenido_md: string;
+          url_video: string | null;
+          minutos_estimados: number;
+          creado_en: string;
+        };
+        Insert: {
+          id?: string;
+          modulo_id: string;
+          posicion: number;
+          slug: string;
+          titulo: string;
+          contenido_md?: string;
+          url_video?: string | null;
+          minutos_estimados?: number;
+          creado_en?: string;
+        };
+        Update: {
+          id?: string;
+          modulo_id?: string;
+          posicion?: number;
+          slug?: string;
+          titulo?: string;
+          contenido_md?: string;
+          url_video?: string | null;
+          minutos_estimados?: number;
+          creado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_lecciones_modulo_id";
+            columns: ["modulo_id"];
+            isOneToOne: false;
+            referencedRelation: "modulos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      miembros_aula: {
+        Row: {
+          aula_id: string;
+          usuario_id: string;
+          unido_en: string;
+        };
+        Insert: {
+          aula_id: string;
+          usuario_id: string;
+          unido_en?: string;
+        };
+        Update: {
+          aula_id?: string;
+          usuario_id?: string;
+          unido_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_miembros_aula_aula_id";
+            columns: ["aula_id"];
+            isOneToOne: false;
+            referencedRelation: "aulas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fk_miembros_aula_usuario_id";
+            columns: ["usuario_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      modulos: {
+        Row: {
+          id: string;
+          curso_id: string;
+          posicion: number;
+          titulo: string;
+          resumen: string;
+          creado_en: string;
+        };
+        Insert: {
+          id?: string;
+          curso_id: string;
+          posicion: number;
+          titulo: string;
+          resumen?: string;
+          creado_en?: string;
+        };
+        Update: {
+          id?: string;
+          curso_id?: string;
+          posicion?: number;
+          titulo?: string;
+          resumen?: string;
+          creado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_modulos_curso_id";
+            columns: ["curso_id"];
+            isOneToOne: false;
+            referencedRelation: "cursos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      opciones_pregunta: {
+        Row: {
+          id: string;
+          pregunta_id: string;
+          posicion: number;
+          texto: string;
+          /** NO legible por anon/authenticated (privilegios por columna). No seleccionar. */
+          es_correcta: boolean;
+        };
+        Insert: {
+          id?: string;
+          pregunta_id: string;
+          posicion: number;
+          texto: string;
+          es_correcta?: boolean;
+        };
+        Update: {
+          id?: string;
+          pregunta_id?: string;
+          posicion?: number;
+          texto?: string;
+          es_correcta?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_opciones_pregunta_pregunta_id";
+            columns: ["pregunta_id"];
+            isOneToOne: false;
+            referencedRelation: "preguntas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      perfiles: {
+        Row: {
+          id: string;
+          nombre_completo: string;
+          rol: RolUsuario;
+          grado: number | null;
+          creado_en: string;
+          actualizado_en: string;
+        };
+        Insert: {
+          id: string;
+          nombre_completo: string;
+          rol?: RolUsuario;
+          grado?: number | null;
+          creado_en?: string;
+          actualizado_en?: string;
+        };
+        Update: {
+          id?: string;
+          nombre_completo?: string;
+          rol?: RolUsuario;
+          grado?: number | null;
+          creado_en?: string;
+          actualizado_en?: string;
         };
         Relationships: [];
       };
-      classrooms: {
+      preguntas: {
         Row: {
           id: string;
-          name: string;
-          code: string;
-          teacher_id: string;
-          created_at: string;
+          actividad_id: string;
+          posicion: number;
+          enunciado: string;
+          explicacion: string | null;
+          concepto: string | null;
+          creado_en: string;
         };
         Insert: {
           id?: string;
-          name: string;
-          code: string;
-          teacher_id: string;
-          created_at?: string;
+          actividad_id: string;
+          posicion: number;
+          enunciado: string;
+          explicacion?: string | null;
+          concepto?: string | null;
+          creado_en?: string;
         };
         Update: {
           id?: string;
-          name?: string;
-          code?: string;
-          teacher_id?: string;
-          created_at?: string;
+          actividad_id?: string;
+          posicion?: number;
+          enunciado?: string;
+          explicacion?: string | null;
+          concepto?: string | null;
+          creado_en?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "classrooms_teacher_id_fkey";
-            columns: ["teacher_id"];
+            foreignKeyName: "fk_preguntas_actividad_id";
+            columns: ["actividad_id"];
             isOneToOne: false;
-            referencedRelation: "profiles";
+            referencedRelation: "actividades";
             referencedColumns: ["id"];
           },
         ];
       };
-      classroom_members: {
+      progreso_lecciones: {
         Row: {
-          classroom_id: string;
-          user_id: string;
-          joined_at: string;
+          usuario_id: string;
+          leccion_id: string;
+          completado_en: string;
         };
         Insert: {
-          classroom_id: string;
-          user_id: string;
-          joined_at?: string;
+          usuario_id: string;
+          leccion_id: string;
+          completado_en?: string;
         };
         Update: {
-          classroom_id?: string;
-          user_id?: string;
-          joined_at?: string;
+          usuario_id?: string;
+          leccion_id?: string;
+          completado_en?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "classroom_members_classroom_id_fkey";
-            columns: ["classroom_id"];
+            foreignKeyName: "fk_progreso_lecciones_usuario_id";
+            columns: ["usuario_id"];
             isOneToOne: false;
-            referencedRelation: "classrooms";
+            referencedRelation: "perfiles";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "classroom_members_user_id_fkey";
-            columns: ["user_id"];
+            foreignKeyName: "fk_progreso_lecciones_leccion_id";
+            columns: ["leccion_id"];
             isOneToOne: false;
-            referencedRelation: "profiles";
+            referencedRelation: "lecciones";
             referencedColumns: ["id"];
           },
         ];
       };
-      courses: {
+      respuestas_intento: {
         Row: {
-          id: string;
-          slug: string;
-          title: string;
-          summary: string;
-          description: string;
-          audience: CourseAudience;
-          position: number;
-          is_published: boolean;
-          created_by: string | null;
-          created_at: string;
-          updated_at: string;
+          intento_id: string;
+          pregunta_id: string;
+          opcion_id: string | null;
+          es_correcta: boolean;
         };
         Insert: {
-          id?: string;
-          slug: string;
-          title: string;
-          summary: string;
-          description: string;
-          audience: CourseAudience;
-          position?: number;
-          is_published?: boolean;
-          created_by?: string | null;
-          created_at?: string;
-          updated_at?: string;
+          intento_id: string;
+          pregunta_id: string;
+          opcion_id?: string | null;
+          es_correcta?: boolean;
         };
         Update: {
-          id?: string;
-          slug?: string;
-          title?: string;
-          summary?: string;
-          description?: string;
-          audience?: CourseAudience;
-          position?: number;
-          is_published?: boolean;
-          created_by?: string | null;
-          created_at?: string;
-          updated_at?: string;
+          intento_id?: string;
+          pregunta_id?: string;
+          opcion_id?: string | null;
+          es_correcta?: boolean;
         };
         Relationships: [
           {
-            foreignKeyName: "courses_created_by_fkey";
-            columns: ["created_by"];
+            foreignKeyName: "fk_respuestas_intento_intento_id";
+            columns: ["intento_id"];
             isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      modules: {
-        Row: {
-          id: string;
-          course_id: string;
-          position: number;
-          title: string;
-          summary: string;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          course_id: string;
-          position: number;
-          title: string;
-          summary: string;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          course_id?: string;
-          position?: number;
-          title?: string;
-          summary?: string;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "modules_course_id_fkey";
-            columns: ["course_id"];
-            isOneToOne: false;
-            referencedRelation: "courses";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      lessons: {
-        Row: {
-          id: string;
-          module_id: string;
-          position: number;
-          slug: string;
-          title: string;
-          content_md: string;
-          video_url: string | null;
-          estimated_minutes: number;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          module_id: string;
-          position: number;
-          slug: string;
-          title: string;
-          content_md: string;
-          video_url?: string | null;
-          estimated_minutes?: number;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          module_id?: string;
-          position?: number;
-          slug?: string;
-          title?: string;
-          content_md?: string;
-          video_url?: string | null;
-          estimated_minutes?: number;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "lessons_module_id_fkey";
-            columns: ["module_id"];
-            isOneToOne: false;
-            referencedRelation: "modules";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      activities: {
-        Row: {
-          id: string;
-          lesson_id: string;
-          type: ActivityType;
-          title: string;
-          instructions: string;
-          config: Json;
-          passing_score: number;
-          position: number;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          lesson_id: string;
-          type: ActivityType;
-          title: string;
-          instructions: string;
-          config?: Json;
-          passing_score?: number;
-          position?: number;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          lesson_id?: string;
-          type?: ActivityType;
-          title?: string;
-          instructions?: string;
-          config?: Json;
-          passing_score?: number;
-          position?: number;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "activities_lesson_id_fkey";
-            columns: ["lesson_id"];
-            isOneToOne: false;
-            referencedRelation: "lessons";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      questions: {
-        Row: {
-          id: string;
-          activity_id: string;
-          position: number;
-          prompt: string;
-          explanation: string | null;
-          concept: string | null;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          activity_id: string;
-          position: number;
-          prompt: string;
-          explanation?: string | null;
-          concept?: string | null;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          activity_id?: string;
-          position?: number;
-          prompt?: string;
-          explanation?: string | null;
-          concept?: string | null;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "questions_activity_id_fkey";
-            columns: ["activity_id"];
-            isOneToOne: false;
-            referencedRelation: "activities";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      question_options: {
-        Row: {
-          id: string;
-          question_id: string;
-          position: number;
-          label: string;
-          /** NO legible por anon/authenticated (privilegios por columna). No seleccionar. */
-          is_correct: boolean;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          question_id: string;
-          position: number;
-          label: string;
-          is_correct?: boolean;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          question_id?: string;
-          position?: number;
-          label?: string;
-          is_correct?: boolean;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "question_options_question_id_fkey";
-            columns: ["question_id"];
-            isOneToOne: false;
-            referencedRelation: "questions";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      enrollments: {
-        Row: {
-          user_id: string;
-          course_id: string;
-          enrolled_at: string;
-          completed_at: string | null;
-        };
-        Insert: {
-          user_id: string;
-          course_id: string;
-          enrolled_at?: string;
-          completed_at?: string | null;
-        };
-        Update: {
-          user_id?: string;
-          course_id?: string;
-          enrolled_at?: string;
-          completed_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "enrollments_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
+            referencedRelation: "intentos_actividad";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "enrollments_course_id_fkey";
-            columns: ["course_id"];
+            foreignKeyName: "fk_respuestas_intento_pregunta_id";
+            columns: ["pregunta_id"];
             isOneToOne: false;
-            referencedRelation: "courses";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      lesson_progress: {
-        Row: {
-          user_id: string;
-          lesson_id: string;
-          completed_at: string;
-        };
-        Insert: {
-          user_id: string;
-          lesson_id: string;
-          completed_at?: string;
-        };
-        Update: {
-          user_id?: string;
-          lesson_id?: string;
-          completed_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "lesson_progress_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
+            referencedRelation: "preguntas";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "lesson_progress_lesson_id_fkey";
-            columns: ["lesson_id"];
+            foreignKeyName: "fk_respuestas_intento_opcion_id";
+            columns: ["opcion_id"];
             isOneToOne: false;
-            referencedRelation: "lessons";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      activity_attempts: {
-        Row: {
-          id: string;
-          user_id: string;
-          activity_id: string;
-          score: number;
-          correct_count: number;
-          total_count: number;
-          duration_seconds: number;
-          rating: number | null;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          activity_id: string;
-          score: number;
-          correct_count: number;
-          total_count: number;
-          duration_seconds?: number;
-          rating?: number | null;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          activity_id?: string;
-          score?: number;
-          correct_count?: number;
-          total_count?: number;
-          duration_seconds?: number;
-          rating?: number | null;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "activity_attempts_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "activity_attempts_activity_id_fkey";
-            columns: ["activity_id"];
-            isOneToOne: false;
-            referencedRelation: "activities";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      attempt_answers: {
-        Row: {
-          attempt_id: string;
-          question_id: string;
-          option_id: string | null;
-          is_correct: boolean;
-        };
-        Insert: {
-          attempt_id: string;
-          question_id: string;
-          option_id?: string | null;
-          is_correct: boolean;
-        };
-        Update: {
-          attempt_id?: string;
-          question_id?: string;
-          option_id?: string | null;
-          is_correct?: boolean;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "attempt_answers_attempt_id_fkey";
-            columns: ["attempt_id"];
-            isOneToOne: false;
-            referencedRelation: "activity_attempts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "attempt_answers_question_id_fkey";
-            columns: ["question_id"];
-            isOneToOne: false;
-            referencedRelation: "questions";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "attempt_answers_option_id_fkey";
-            columns: ["option_id"];
-            isOneToOne: false;
-            referencedRelation: "question_options";
+            referencedRelation: "opciones_pregunta";
             referencedColumns: ["id"];
           },
         ];
       };
     };
     Views: {
-      my_course_progress: {
+      mi_progreso_cursos: {
         Row: {
-          course_id: string;
-          completed_lessons: number;
-          total_lessons: number;
-          percent: number;
+          curso_id: string;
+          lecciones_completadas: number;
+          total_lecciones: number;
+          porcentaje: number;
+          curso_slug: string;
+          curso_titulo: string;
         };
         Relationships: [
           {
-            foreignKeyName: "enrollments_course_id_fkey";
-            columns: ["course_id"];
+            foreignKeyName: "fk_inscripciones_curso_id";
+            columns: ["curso_id"];
             isOneToOne: false;
-            referencedRelation: "courses";
+            referencedRelation: "cursos";
             referencedColumns: ["id"];
           },
         ];
       };
     };
     Functions: {
-      is_staff: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
-      submit_activity_attempt: {
+      calificar_intento: {
         Args: {
-          p_activity_id: string;
-          p_answers: Json;
-          p_duration_seconds: number;
-        };
-        Returns: Json;
-      };
-      rate_attempt: {
-        Args: {
-          p_attempt_id: string;
-          p_rating: number;
+          p_intento_id: string;
+          p_calificacion: number;
         };
         Returns: undefined;
       };
-      dashboard_overview: {
+      enviar_intento_actividad: {
+        Args: {
+          p_actividad_id: string;
+          p_respuestas: Json;
+          p_duracion_segundos: number;
+        };
+        Returns: Json;
+      };
+      es_docente_del_aula: {
+        Args: {
+          p_aula_id: string;
+        };
+        Returns: boolean;
+      };
+      es_docente_o_administrador: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      es_miembro_del_aula: {
+        Args: {
+          p_aula_id: string;
+        };
+        Returns: boolean;
+      };
+      generar_codigo_aula: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      normalizar_palabra: {
+        Args: {
+          p_palabra: string;
+        };
+        Returns: string;
+      };
+      tablero_estadisticas_actividades: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          students: number;
-          guardians: number;
-          active_last_7d: number;
-          avg_progress: number | null;
-          avg_score: number | null;
+          actividad_id: string;
+          titulo: string;
+          curso_titulo: string;
+          tipo: TipoActividad;
+          intentos: number;
+          puntaje_promedio: number | null;
+          calificacion_promedio: number | null;
         }[];
       };
-      dashboard_activity_stats: {
+      tablero_estadisticas_conceptos: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          activity_id: string;
-          title: string;
-          course_title: string;
-          type: ActivityType;
-          attempts: number;
-          avg_score: number | null;
-          avg_rating: number | null;
+          concepto: string;
+          respuestas: number;
+          tasa_error: number | null;
         }[];
       };
-      dashboard_concept_stats: {
+      tablero_progreso_estudiantes: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          concept: string;
-          answers: number;
-          error_rate: number | null;
+          usuario_id: string;
+          nombre_completo: string;
+          rol: RolUsuario;
+          grado: number | null;
+          lecciones_completadas: number;
+          total_lecciones: number;
+          porcentaje: number | null;
+          ultima_actividad_en: string | null;
         }[];
       };
-      dashboard_student_progress: {
+      tablero_resumen: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          user_id: string;
-          full_name: string;
-          role: UserRole;
-          grade: number | null;
-          completed_lessons: number;
-          total_lessons: number;
-          percent: number | null;
-          last_activity_at: string | null;
+          estudiantes: number;
+          acudientes: number;
+          activos_ultimos_7d: number;
+          progreso_promedio: number | null;
+          puntaje_promedio: number | null;
         }[];
       };
     };
     Enums: {
-      user_role: UserRole;
-      course_audience: CourseAudience;
-      activity_type: ActivityType;
+      audiencia_curso: AudienciaCurso;
+      rol_usuario: RolUsuario;
+      tipo_actividad: TipoActividad;
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -615,10 +636,21 @@ export type Database = {
   };
 };
 
+export const Constants = {
+  public: {
+    Enums: {
+      audiencia_curso: ["estudiantes", "acudientes"],
+      rol_usuario: ["estudiante", "acudiente", "docente", "administrador"],
+      tipo_actividad: ["cuestionario", "verdadero_falso", "sopa_letras"],
+    },
+  },
+} as const;
+
 type PublicSchema = Database["public"];
 
 export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
 export type TablesInsert<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Insert"];
+export type TablesUpdate<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Update"];
 export type Views<T extends keyof PublicSchema["Views"]> = PublicSchema["Views"][T]["Row"];
 export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T];
 export type FunctionReturns<T extends keyof PublicSchema["Functions"]> = PublicSchema["Functions"][T]["Returns"];

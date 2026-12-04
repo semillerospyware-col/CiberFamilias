@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { Profile } from "@/domain/types";
 import { rateLimit } from "@/server/cache/valkey";
 import { DomainError, RateLimitError } from "@/server/errors";
+import { toDbSignUpRole, toRole } from "@/server/mappers/enums.mapper";
 import { isStaffRole, toFallbackProfile, toProfile } from "@/server/mappers/profile.mapper";
 import { findProfileById } from "@/server/repositories/profiles.repository";
 import { getClientIp, safeRedirectPath } from "@/server/request";
@@ -141,14 +142,14 @@ export async function signInWithPassword(input: { email: string; password: strin
     throw new DomainError(error ? authErrorMessage(error, "signin") : "Correo o contraseña incorrectos.");
   }
 
-  const profile = await findProfileById(supabase, data.user.id).catch(() => null);
-  const home = profile && isStaffRole(profile.role) ? "/docente" : "/cursos";
+  const row = await findProfileById(supabase, data.user.id).catch(() => null);
+  const home = row && isStaffRole(toRole(row.rol)) ? "/docente" : "/cursos";
   return safeRedirectPath(input.next, home);
 }
 
 export type SignUpOutcome = { status: "signed_in"; destination: string } | { status: "confirmation_required" };
 
-/** Crea la cuenta (el trigger `handle_new_user` crea el perfil con los metadatos). */
+/** Crea la cuenta (el trigger `crear_perfil_nuevo_usuario` crea el perfil con los metadatos). */
 export async function signUpWithPassword(input: {
   fullName: string;
   email: string;
@@ -170,11 +171,11 @@ export async function signUpWithPassword(input: {
     email: input.email,
     password: input.password,
     options: {
-      // El trigger handle_new_user solo acepta student|guardian (cualquier otro valor → student).
+      // El trigger crear_perfil_nuevo_usuario solo acepta estudiante|acudiente (cualquier otro valor → estudiante).
       data: {
-        full_name: input.fullName,
-        role: input.role,
-        grade: input.role === "student" ? (input.grade ?? null) : null,
+        nombre_completo: input.fullName,
+        rol: toDbSignUpRole(input.role),
+        grado: input.role === "student" ? (input.grade ?? null) : null,
       },
     },
   });

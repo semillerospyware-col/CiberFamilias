@@ -14,7 +14,7 @@ Navegador ──HTTP──▶ web (Next.js 16, puerto 3000)
 ```
 
 - Todo el acceso a datos pasa por **Supabase (PostgREST + RLS)** con el JWT del usuario: la seguridad vive en la base de datos (RLS), no solo en Next.
-- La calificación de actividades se hace **en la base de datos** (RPC `submit_activity_attempt`), nunca en el cliente: el cliente no puede leer qué opción es la correcta.
+- La calificación de actividades se hace **en la base de datos** (RPC `enviar_intento_actividad`), nunca en el cliente: el cliente no puede leer qué opción es la correcta (`opciones_pregunta.es_correcta`).
 - **Valkey** se usa para: caché del catálogo (cache-aside con TTL) y rate limiting de envíos de intentos e inicio de sesión.
 - El navegador **no** habla con Supabase directamente en el MVP: la autenticación se hace con Server Actions que fijan cookies httpOnly mediante `@supabase/ssr`.
 
@@ -99,62 +99,78 @@ Cookie de sesión: todos los clientes `@supabase/ssr` usan `cookieOptions.name =
 
 ## 6. Modelo de datos (esquema `public`)
 
+Todos los identificadores del esquema `public` están en **español** en `snake_case`, **sin tildes ni `ñ`** (p. ej. `posicion`, `tamano_cuadricula`). Solo se conservan sin traducir `id`, `slug` y los objetos propios de Supabase/Postgres (`auth.users`, `auth.uid()`, `raw_user_meta_data`, roles `anon`, `authenticated`, `service_role`). El código TypeScript fuera de la capa de datos (`@/domain/types`, servicios, acciones y componentes) **permanece en inglés**; los mappers (`web/src/server/mappers/*`) traducen las filas, columnas y valores de enums en español de la BD a los DTOs de dominio en inglés.
+
+Convención de restricciones explícitas a nivel de tabla e índices:
+
+- `pk_<tabla>`: clave primaria
+- `fk_<tabla>_<columna>`: clave foránea
+- `uq_<tabla>_<columnas>`: unicidad
+- `ck_<tabla>_<columna|regla>`: verificación (`check`)
+- `idx_<tabla>_<columnas>`: índices
+
 Tipos enumerados:
 
-- `user_role`: `student`, `guardian`, `teacher`, `admin`
-- `course_audience`: `students`, `guardians`
-- `activity_type`: `quiz`, `true_false`, `word_search`
+- `rol_usuario`: `estudiante`, `acudiente`, `docente`, `administrador`
+- `audiencia_curso`: `estudiantes`, `acudientes`
+- `tipo_actividad`: `cuestionario`, `verdadero_falso`, `sopa_letras`
 
-Tablas (todas con `id uuid primary key default gen_random_uuid()` salvo las de clave compuesta; `created_at timestamptz default now()`):
+Tablas (todas con `id uuid not null default gen_random_uuid()` salvo `perfiles` y las de clave primaria compuesta; `creado_en timestamptz not null default now()` donde aplica):
 
-| Tabla | Columnas clave |
+| Tabla | Columnas y restricciones clave |
 | --- | --- |
-| `profiles` | `id uuid PK → auth.users(id) on delete cascade`, `full_name text not null`, `role user_role not null default 'student'`, `grade smallint null check (grade in (10,11))`, `created_at`, `updated_at` |
-| `classrooms` | `id`, `name text`, `code char(7) unique` (código de clase), `teacher_id → profiles`, `created_at` |
-| `classroom_members` | `classroom_id → classrooms`, `user_id → profiles`, `joined_at`; PK compuesta |
-| `courses` | `id`, `slug text unique`, `title`, `summary`, `description`, `audience course_audience`, `position int`, `is_published bool default true`, `created_by → profiles null`, `created_at`, `updated_at` |
-| `modules` | `id`, `course_id → courses on delete cascade`, `position int`, `title`, `summary`; `unique(course_id, position)` |
-| `lessons` | `id`, `module_id → modules on delete cascade`, `position int`, `slug text`, `title`, `content_md text`, `video_url text null`, `estimated_minutes int default 5`; `unique(module_id, position)`; slug único por curso (constraint o índice vía función/trigger) |
-| `activities` | `id`, `lesson_id → lessons on delete cascade`, `type activity_type`, `title`, `instructions`, `config jsonb default '{}'` (p. ej. `{"words":["PHISHING",...],"grid_size":12}` para `word_search`), `passing_score int default 60`, `position int` |
-| `questions` | `id`, `activity_id → activities on delete cascade`, `position int`, `prompt text`, `explanation text`, `concept text` (etiqueta para detectar falencias) |
-| `question_options` | `id`, `question_id → questions on delete cascade`, `position int`, `label text`, `is_correct bool` — **`is_correct` NO es legible por `anon`/`authenticated`** (privilegios por columna) |
-| `enrollments` | `user_id → profiles`, `course_id → courses`, `enrolled_at`, `completed_at null`; PK compuesta |
-| `lesson_progress` | `user_id`, `lesson_id`, `completed_at`; PK compuesta |
-| `activity_attempts` | `id`, `user_id`, `activity_id`, `score int 0..100`, `correct_count int`, `total_count int`, `duration_seconds int`, `rating smallint null 1..5`, `created_at` |
-| `attempt_answers` | `attempt_id → activity_attempts on delete cascade`, `question_id`, `option_id null`, `is_correct bool`; PK (`attempt_id`,`question_id`) |
+| `perfiles` | `id uuid` (`pk_perfiles`, `fk_perfiles_id → auth.users(id) on delete cascade`), `nombre_completo text not null` (`ck_perfiles_nombre_completo` 1..120), `rol rol_usuario not null default 'estudiante'`, `grado smallint null` (`ck_perfiles_grado` en `10, 11`), `creado_en`, `actualizado_en` |
+| `aulas` | `id` (`pk_aulas`), `nombre text not null` (`ck_aulas_nombre` 1..120), `codigo char(7) not null default generar_codigo_aula()` (`uq_aulas_codigo`, `ck_aulas_codigo`), `docente_id uuid → perfiles(id) on delete cascade` (`fk_aulas_docente_id`), `creado_en` |
+| `miembros_aula` | `aula_id → aulas(id) on delete cascade` (`fk_miembros_aula_aula_id`), `usuario_id → perfiles(id) on delete cascade` (`fk_miembros_aula_usuario_id`), `unido_en`; `pk_miembros_aula (aula_id, usuario_id)` |
+| `cursos` | `id` (`pk_cursos`), `slug text` (`uq_cursos_slug`, `ck_cursos_slug`), `titulo` (`ck_cursos_titulo`), `resumen default ''`, `descripcion default ''`, `audiencia audiencia_curso`, `posicion int default 1` (`ck_cursos_posicion >= 1`), `publicado bool default true`, `creado_por → perfiles(id) on delete set null` (`fk_cursos_creado_por`), `creado_en`, `actualizado_en` |
+| `modulos` | `id` (`pk_modulos`), `curso_id → cursos(id) on delete cascade` (`fk_modulos_curso_id`), `posicion int` (`ck_modulos_posicion >= 1`), `titulo` (`ck_modulos_titulo`), `resumen default ''`, `creado_en`; `uq_modulos_curso_id_posicion (curso_id, posicion)` |
+| `lecciones` | `id` (`pk_lecciones`), `modulo_id → modulos(id) on delete cascade` (`fk_lecciones_modulo_id`), `posicion int` (`ck_lecciones_posicion >= 1`), `slug text` (`ck_lecciones_slug`), `titulo` (`ck_lecciones_titulo`), `contenido_md text default ''`, `url_video text null` (`ck_lecciones_url_video`), `minutos_estimados int default 5` (`ck_lecciones_minutos_estimados` 1..600), `creado_en`; `uq_lecciones_modulo_id_posicion (modulo_id, posicion)`; slug único por curso mediante triggers |
+| `actividades` | `id` (`pk_actividades`), `leccion_id → lecciones(id) on delete cascade` (`fk_actividades_leccion_id`), `tipo tipo_actividad`, `titulo` (`ck_actividades_titulo`), `instrucciones default ''`, `configuracion jsonb default '{}'` (`ck_actividades_configuracion`, `ck_actividades_configuracion_sopa_letras`; p. ej. `{"palabras":["PHISHING",...],"tamano_cuadricula":12}` para `sopa_letras`), `puntaje_aprobacion int default 60` (`ck_actividades_puntaje_aprobacion` 0..100), `posicion int default 1` (`ck_actividades_posicion >= 1`), `creado_en`; `uq_actividades_leccion_id_posicion (leccion_id, posicion)` |
+| `preguntas` | `id` (`pk_preguntas`), `actividad_id → actividades(id) on delete cascade` (`fk_preguntas_actividad_id`), `posicion int` (`ck_preguntas_posicion >= 1`), `enunciado text` (`ck_preguntas_enunciado`), `explicacion text null`, `concepto text null` (etiqueta para detectar falencias), `creado_en`; `uq_preguntas_actividad_id_posicion (actividad_id, posicion)` |
+| `opciones_pregunta` | `id` (`pk_opciones_pregunta`), `pregunta_id → preguntas(id) on delete cascade` (`fk_opciones_pregunta_pregunta_id`), `posicion int` (`ck_opciones_pregunta_posicion >= 1`), `texto text` (`ck_opciones_pregunta_texto`), `es_correcta bool default false` — **`es_correcta` NO es legible por `anon`/`authenticated`** (privilegios por columna); `uq_opciones_pregunta_pregunta_id_posicion (pregunta_id, posicion)` |
+| `inscripciones` | `usuario_id → perfiles(id) on delete cascade` (`fk_inscripciones_usuario_id`), `curso_id → cursos(id) on delete cascade` (`fk_inscripciones_curso_id`), `inscrito_en`, `completado_en null`; `pk_inscripciones (usuario_id, curso_id)` |
+| `progreso_lecciones` | `usuario_id → perfiles(id) on delete cascade` (`fk_progreso_lecciones_usuario_id`), `leccion_id → lecciones(id) on delete cascade` (`fk_progreso_lecciones_leccion_id`), `completado_en`; `pk_progreso_lecciones (usuario_id, leccion_id)` |
+| `intentos_actividad` | `id` (`pk_intentos_actividad`), `usuario_id → perfiles(id) on delete cascade` (`fk_intentos_actividad_usuario_id`), `actividad_id → actividades(id) on delete cascade` (`fk_intentos_actividad_actividad_id`), `puntaje int` (`ck_intentos_actividad_puntaje` 0..100), `correctas int` (`ck_intentos_actividad_correctas >= 0`), `total int` (`ck_intentos_actividad_total >= 0`, `ck_intentos_actividad_conteos: correctas <= total`), `duracion_segundos int` (`ck_intentos_actividad_duracion_segundos` 0..14400), `calificacion smallint null` (`ck_intentos_actividad_calificacion` 1..5), `creado_en` |
+| `respuestas_intento` | `intento_id → intentos_actividad(id) on delete cascade` (`fk_respuestas_intento_intento_id`), `pregunta_id → preguntas(id) on delete cascade` (`fk_respuestas_intento_pregunta_id`), `opcion_id → opciones_pregunta(id) on delete set null` (`fk_respuestas_intento_opcion_id`), `es_correcta bool default false`; `pk_respuestas_intento (intento_id, pregunta_id)` |
 
-Índices en todas las FK y en `activity_attempts(activity_id)`, `activity_attempts(user_id, created_at desc)`.
+Índices (`idx_<tabla>_<columnas>`) en todas las FK (o cubiertos por la columna líder de una `pk_`/`uq_`) más `idx_perfiles_rol`, `idx_cursos_audiencia_posicion`, `idx_lecciones_slug`, `idx_preguntas_concepto`, `idx_intentos_actividad_actividad_id` e `idx_intentos_actividad_usuario_id_creado_en (usuario_id, creado_en desc)`.
 
-Funciones y vistas (contrato con el backend):
+Funciones, vista y triggers (contrato con el backend):
 
 | Objeto | Firma | Descripción |
 | --- | --- | --- |
-| `is_staff()` | `returns boolean` | `true` si el `auth.uid()` tiene rol `teacher` o `admin` |
-| trigger `handle_new_user` | en `auth.users` insert | crea `profiles` con `full_name`, `grade` y `role` desde `raw_user_meta_data` (solo acepta `student` o `guardian`; cualquier otro valor → `student`) |
-| `my_course_progress` | vista `security_invoker` | `course_id, completed_lessons, total_lessons, percent` del usuario actual (solo cursos inscritos) |
-| `submit_activity_attempt(p_activity_id uuid, p_answers jsonb, p_duration_seconds int)` | `returns jsonb`, `security definer` | `p_answers` = `{"answers":[{"question_id":"…","option_id":"…"}], "found_words":["…"]}`. Califica en la BD, inserta intento y respuestas. Devuelve `{"attempt_id","score","correct_count","total_count","passed","feedback":[{"question_id","correct","correct_option_id","explanation"}]}`. Para `word_search`, el puntaje = palabras válidas encontradas ÷ total de `config.words` |
-| `rate_attempt(p_attempt_id uuid, p_rating int)` | `returns void` | el dueño califica su intento (1–5) |
-| `dashboard_overview()` | `returns table(students int, guardians int, active_last_7d int, avg_progress numeric, avg_score numeric)` | solo staff |
-| `dashboard_activity_stats()` | `returns table(activity_id uuid, title text, course_title text, type activity_type, attempts int, avg_score numeric, avg_rating numeric)` | solo staff |
-| `dashboard_concept_stats()` | `returns table(concept text, answers int, error_rate numeric)` | solo staff; `error_rate` en 0..1 |
-| `dashboard_student_progress()` | `returns table(user_id uuid, full_name text, role user_role, grade smallint, completed_lessons int, total_lessons int, percent numeric, last_activity_at timestamptz)` | solo staff |
+| `es_docente_o_administrador()` | `returns boolean` (`security definer`) | `true` si `auth.uid()` tiene `rol` en `('docente', 'administrador')` en `perfiles` |
+| `es_docente_del_aula(p_aula_id uuid)`, `es_miembro_del_aula(p_aula_id uuid)` | `returns boolean` (`security definer`) | ayudantes de RLS para `aulas` y `miembros_aula` sin recursión entre políticas |
+| `generar_codigo_aula()` | `returns char(7)` | genera un código alfanumérico de 7 caracteres (sin `0/O/1/I`) por defecto en `aulas.codigo` |
+| `normalizar_palabra(p_palabra text)` | `returns text` (`immutable`) | normaliza palabras de sopa de letras (mayúsculas, sin espacios, guiones ni tildes) |
+| `crear_perfil_nuevo_usuario()` (trigger `trg_auth_usuario_creado`) | `after insert on auth.users` | crea fila en `perfiles` leyendo `nombre_completo`, `grado` y `rol` desde `raw_user_meta_data` (solo acepta `estudiante` o `acudiente`; cualquier otro valor → `estudiante`) |
+| `impedir_cambio_rol()` (trigger `trg_perfiles_impedir_cambio_rol`) | `before update of rol on perfiles` | impide que `anon`/`authenticated` modifiquen `perfiles.rol` (`42501`) |
+| `procesar_leccion_completada()` (trigger `trg_progreso_lecciones_completada`) | `after insert on progreso_lecciones` | asegura la inscripción en `inscripciones` y marca `inscripciones.completado_en` cuando el usuario completa todas las lecciones del curso |
+| `fijar_actualizado_en()` (triggers `trg_perfiles_actualizado_en`, `trg_cursos_actualizado_en`) | `before update on perfiles, cursos` | actualiza `actualizado_en := now()` |
+| `validar_slug_leccion_unico()` (`trg_lecciones_slug_unico_por_curso`), `validar_slugs_al_mover_modulo()` (`trg_modulos_mover_conserva_slugs`) | triggers en `lecciones` y `modulos` | garantizan unicidad de `lecciones.slug` por curso con candado consultivo (`23505`) |
+| `mi_progreso_cursos` | vista `security_invoker` | `curso_id, lecciones_completadas, total_lecciones, porcentaje, curso_slug, curso_titulo` del usuario actual (solo cursos inscritos) |
+| `enviar_intento_actividad(p_actividad_id uuid, p_respuestas jsonb, p_duracion_segundos int)` | `returns jsonb`, `security definer` | `p_respuestas` = `{"respuestas":[{"pregunta_id":"…","opcion_id":"…"}], "palabras_encontradas":["…"]}`. Califica en la BD e inserta en `intentos_actividad` y `respuestas_intento`. Devuelve `{"intento_id","puntaje","correctas","total","aprobado","retroalimentacion":[{"pregunta_id","correcta","opcion_correcta_id","explicacion"}]}`. Para `sopa_letras`, el puntaje = palabras válidas encontradas ÷ total de `configuracion.palabras` |
+| `calificar_intento(p_intento_id uuid, p_calificacion int)` | `returns void`, `security definer` | el dueño califica su intento en `intentos_actividad.calificacion` (1–5) |
+| `tablero_resumen()` | `returns table(estudiantes int, acudientes int, activos_ultimos_7d int, progreso_promedio numeric, puntaje_promedio numeric)` | solo `es_docente_o_administrador()` |
+| `tablero_estadisticas_actividades()` | `returns table(actividad_id uuid, titulo text, curso_titulo text, tipo tipo_actividad, intentos int, puntaje_promedio numeric, calificacion_promedio numeric)` | solo `es_docente_o_administrador()` |
+| `tablero_estadisticas_conceptos()` | `returns table(concepto text, respuestas int, tasa_error numeric)` | solo `es_docente_o_administrador()`; `tasa_error` en 0..1 |
+| `tablero_progreso_estudiantes()` | `returns table(usuario_id uuid, nombre_completo text, rol rol_usuario, grado smallint, lecciones_completadas int, total_lecciones int, porcentaje numeric, ultima_actividad_en timestamptz)` | solo `es_docente_o_administrador()` |
 
-Además, un trigger marca `enrollments.completed_at` cuando el usuario completa todas las lecciones del curso.
+RLS (activado en todas las tablas; políticas con convención `<tabla>_<accion>[_<alcance>]` en español, p. ej. `cursos_leer_publicados`, `cursos_personal_todo`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
 
-RLS (activado en todas las tablas):
+- Contenido (`cursos`, `modulos`, `lecciones`, `actividades`, `preguntas`, `opciones_pregunta`): lectura para cualquiera si `cursos.publicado` es `true`; escritura solo `es_docente_o_administrador()`. En `opciones_pregunta`, `es_correcta` no tiene privilegio `SELECT` para `anon` ni `authenticated`.
+- `perfiles`: cada usuario lee y actualiza el suyo (`nombre_completo`, `grado`, sin poder cambiar `rol`); docentes y administradores leen todos.
+- `inscripciones`, `progreso_lecciones`: cada usuario lee e inserta lo suyo; docentes y administradores leen todo.
+- `intentos_actividad`, `respuestas_intento`: cada usuario lee lo suyo y docentes/administradores leen todo; las escrituras solo se hacen mediante `enviar_intento_actividad` y `calificar_intento`.
+- `aulas` / `miembros_aula`: el docente gestiona las suyas (`es_docente_del_aula`); el miembro ve las suyas (`es_miembro_del_aula`).
 
-- Contenido (`courses`, `modules`, `lessons`, `activities`, `questions`, `question_options`): lectura para cualquiera si el curso está publicado; escritura solo `is_staff()`.
-- `profiles`: cada usuario lee y actualiza el suyo (sin poder cambiar `role`); staff lee todos.
-- `enrollments`, `lesson_progress`, `activity_attempts`, `attempt_answers`: cada usuario lee e inserta lo suyo; staff lee todo.
-- `classrooms`/`classroom_members`: el docente gestiona los suyos; el miembro ve los suyos.
+Usuarios demo (los crea `seed-users.sh` enviando `nombre_completo`, `rol` y `grado` en `raw_user_meta_data`):
 
-Usuarios demo (los crea `seed-users.sh`):
-
-| Correo | Contraseña | Rol |
+| Correo | Contraseña | Rol (`rol_usuario`) |
 | --- | --- | --- |
-| `docente@ciberfamilias.local` | `Docente123!` | teacher |
-| `estudiante@ciberfamilias.local` | `Estudiante123!` | student (grado 11) |
-| `padre@ciberfamilias.local` | `Padre123!` | guardian |
+| `docente@ciberfamilias.local` | `Docente123!` | `docente` |
+| `estudiante@ciberfamilias.local` | `Estudiante123!` | `estudiante` (grado 11) |
+| `padre@ciberfamilias.local` | `Padre123!` | `acudiente` |
 
 ## 7. Contrato backend → frontend
 
@@ -181,7 +197,7 @@ Casos de uso que solo invocan las Server Actions (no los llama la UI directament
 | --- | --- | --- |
 | `@/server/services/auth` | `signInWithPassword`, `signUpWithPassword`, `signOut` | autenticación con GoTrue; límite por IP y por correo; traduce errores a `DomainError` |
 | `@/server/services/progress` | `enrollInCourse`, `completeLesson` | inscripción idempotente; completar comprueba que la lección pertenece al curso |
-| `@/server/services/activities` | `submitAttempt`, `rateMyAttempt` | envío al RPC `submit_activity_attempt` (límite 20/min por usuario) y calificación 1–5 |
+| `@/server/services/activities` | `submitAttempt`, `rateMyAttempt` | envío al RPC `enviar_intento_actividad` (límite 20/min por usuario) y calificación 1–5 (`calificar_intento`) |
 
 Server Actions (`'use server'`, compatibles con `useActionState` cuando reciben `FormData`):
 
@@ -201,7 +217,7 @@ Las acciones validan la entrada con **zod** y nunca lanzan errores al cliente: d
 
 ## 8. Patrones
 
-- **Capas:** `actions`/`app` → `services` (casos de uso) → `repositories` (Supabase) → BD. Los mappers convierten `snake_case` a DTOs `camelCase`.
+- **Capas:** `actions`/`app` → `services` (casos de uso) → `repositories` (Supabase) → BD. Los mappers (`web/src/server/mappers/*`) traducen las filas y enums en español (`snake_case`) de la BD a los DTOs de dominio en inglés (`camelCase` en `@/domain/types`).
 - **Cache-aside** con Valkey para lecturas públicas y estables (catálogo). La caché es opcional: si Valkey cae, se lee de la BD (degradación elegante) y `/api/health` reporta `degraded`.
 - **Rate limiting** con ventana fija en Valkey (`INCR` + `EXPIRE`).
 - **Seguridad en profundidad:** RLS en la BD + verificación de rol en servicios + validación zod en acciones.
