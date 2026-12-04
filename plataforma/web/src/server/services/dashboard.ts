@@ -14,7 +14,7 @@ import {
 } from "@/server/repositories/dashboard.repository";
 import { getAuthContext, requireStaff } from "./auth";
 
-/** Panel docente. Exige rol teacher/admin (y las RPC vuelven a verificarlo en la BD). */
+/** Panel docente. Exige rol docente/administrador (y las RPC vuelven a verificarlo en la BD). */
 export async function getDashboard(): Promise<TeacherDashboard> {
   await requireStaff();
   const { supabase } = await getAuthContext();

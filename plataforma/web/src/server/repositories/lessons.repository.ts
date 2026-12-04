@@ -5,8 +5,8 @@ import type { AppSupabaseClient } from "@/server/supabase/server";
 /** Contenido de una lección. */
 export async function findLessonContentById(client: AppSupabaseClient, lessonId: string) {
   const { data, error } = await client
-    .from("lessons")
-    .select("id, slug, title, content_md, video_url, estimated_minutes")
+    .from("lecciones")
+    .select("id, slug, titulo, contenido_md, url_video, minutos_estimados")
     .eq("id", lessonId)
     .maybeSingle();
   assertNoError("lessons.findLessonContentById", error);
@@ -16,16 +16,16 @@ export type LessonContentRow = NonNullable<Awaited<ReturnType<typeof findLessonC
 
 /**
  * Primera actividad de la lección con preguntas y opciones.
- * De `question_options` solo se piden columnas legibles por el cliente (nunca `is_correct`).
+ * De `opciones_pregunta` solo se piden columnas legibles por el cliente (nunca `es_correcta`).
  */
 export async function findActivityForLesson(client: AppSupabaseClient, lessonId: string) {
   const { data, error } = await client
-    .from("activities")
+    .from("actividades")
     .select(
-      "id, type, title, instructions, config, passing_score, position, questions(id, position, prompt, concept, question_options(id, question_id, position, label))",
+      "id, tipo, titulo, instrucciones, configuracion, puntaje_aprobacion, posicion, preguntas(id, posicion, enunciado, concepto, opciones_pregunta(id, pregunta_id, posicion, texto))",
     )
-    .eq("lesson_id", lessonId)
-    .order("position", { ascending: true })
+    .eq("leccion_id", lessonId)
+    .order("posicion", { ascending: true })
     .limit(1)
     .maybeSingle();
   assertNoError("lessons.findActivityForLesson", error);

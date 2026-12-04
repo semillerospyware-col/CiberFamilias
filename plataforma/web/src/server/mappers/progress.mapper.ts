@@ -6,24 +6,24 @@ import type { MyCourseProgressRow } from "@/server/repositories/progress.reposit
 
 export function toCourseProgress(
   row: MyCourseProgressRow,
-  course: { slug: string; title: string } | undefined,
+  course: { slug: string; titulo: string } | undefined,
 ): CourseProgress {
   return {
-    courseId: row.course_id,
-    courseSlug: course?.slug ?? "",
-    courseTitle: course?.title ?? "Curso",
-    completedLessons: Number(row.completed_lessons ?? 0),
-    totalLessons: Number(row.total_lessons ?? 0),
-    percent: roundTo(Number(row.percent ?? 0), 0),
+    courseId: row.curso_id,
+    courseSlug: course?.slug ?? row.curso_slug ?? "",
+    courseTitle: course?.titulo ?? row.curso_titulo ?? "Curso",
+    completedLessons: Number(row.lecciones_completadas ?? 0),
+    totalLessons: Number(row.total_lecciones ?? 0),
+    percent: roundTo(Number(row.porcentaje ?? 0), 0),
   };
 }
 
 export function toRecentAttempt(row: RecentAttemptRow): RecentAttempt {
   return {
     attemptId: row.id,
-    activityTitle: row.activities?.title ?? "Actividad",
-    score: Number(row.score),
-    createdAt: row.created_at,
+    activityTitle: row.actividades?.titulo ?? "Actividad",
+    score: Number(row.puntaje),
+    createdAt: row.creado_en,
   };
 }
 
@@ -38,20 +38,20 @@ export function roundTo(value: number, decimals: number): number {
   return Math.round(value * factor) / factor;
 }
 
-/** Forma del JSON que devuelve la RPC `submit_activity_attempt` (ARQUITECTURA.md §6). */
+/** Forma del JSON que devuelve la RPC `enviar_intento_actividad` (ARQUITECTURA.md §6). */
 const attemptRpcSchema = z.object({
-  attempt_id: z.string(),
-  score: z.coerce.number(),
-  correct_count: z.coerce.number(),
-  total_count: z.coerce.number(),
-  passed: z.boolean(),
-  feedback: z
+  intento_id: z.string(),
+  puntaje: z.coerce.number(),
+  correctas: z.coerce.number(),
+  total: z.coerce.number(),
+  aprobado: z.boolean(),
+  retroalimentacion: z
     .array(
       z.object({
-        question_id: z.string(),
-        correct: z.boolean(),
-        correct_option_id: z.string().nullable().optional(),
-        explanation: z.string().nullable().optional(),
+        pregunta_id: z.string(),
+        correcta: z.boolean(),
+        opcion_correcta_id: z.string().nullable().optional(),
+        explicacion: z.string().nullable().optional(),
       }),
     )
     .nullable()
@@ -62,16 +62,16 @@ const attemptRpcSchema = z.object({
 export function toAttemptResult(raw: unknown): AttemptResult {
   const data = attemptRpcSchema.parse(raw);
   return {
-    attemptId: data.attempt_id,
-    score: data.score,
-    correctCount: data.correct_count,
-    totalCount: data.total_count,
-    passed: data.passed,
-    feedback: (data.feedback ?? []).map((item) => ({
-      questionId: item.question_id,
-      correct: item.correct,
-      correctOptionId: item.correct_option_id ?? null,
-      explanation: item.explanation ?? null,
+    attemptId: data.intento_id,
+    score: data.puntaje,
+    correctCount: data.correctas,
+    totalCount: data.total,
+    passed: data.aprobado,
+    feedback: (data.retroalimentacion ?? []).map((item) => ({
+      questionId: item.pregunta_id,
+      correct: item.correcta,
+      correctOptionId: item.opcion_correcta_id ?? null,
+      explanation: item.explicacion ?? null,
     })),
   };
 }

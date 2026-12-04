@@ -6,20 +6,21 @@ import type {
   ModuleWithLessons,
 } from "@/domain/types";
 import type { CourseListRow, CourseStructureRow } from "@/server/repositories/courses.repository";
+import { toAudience } from "./enums.mapper";
 
-const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
+const byPosicion = <T extends { posicion: number }>(a: T, b: T) => a.posicion - b.posicion;
 
 export function toCourseSummary(row: CourseListRow): CourseSummary {
-  const lessons = row.modules.flatMap((module) => module.lessons);
+  const lessons = row.modulos.flatMap((module) => module.lecciones);
   return {
     id: row.id,
     slug: row.slug,
-    title: row.title,
-    summary: row.summary ?? "",
-    audience: row.audience,
-    moduleCount: row.modules.length,
+    title: row.titulo,
+    summary: row.resumen ?? "",
+    audience: toAudience(row.audiencia),
+    moduleCount: row.modulos.length,
     lessonCount: lessons.length,
-    estimatedMinutes: lessons.reduce((total, lesson) => total + (lesson.estimated_minutes ?? 0), 0),
+    estimatedMinutes: lessons.reduce((total, lesson) => total + (lesson.minutos_estimados ?? 0), 0),
   };
 }
 
@@ -36,28 +37,28 @@ export type CourseStructure = Omit<CourseDetail, "enrolled" | "completedLessons"
 };
 
 export function toCourseStructure(row: CourseStructureRow): CourseStructure {
-  const modules: StructureModule[] = [...row.modules].sort(byPosition).map((module) => ({
+  const modules: StructureModule[] = [...row.modulos].sort(byPosicion).map((module) => ({
     id: module.id,
-    position: module.position,
-    title: module.title,
-    summary: module.summary ?? "",
-    lessons: [...module.lessons].sort(byPosition).map((lesson) => ({
+    position: module.posicion,
+    title: module.titulo,
+    summary: module.resumen ?? "",
+    lessons: [...module.lecciones].sort(byPosicion).map((lesson) => ({
       id: lesson.id,
       slug: lesson.slug,
-      position: lesson.position,
-      title: lesson.title,
-      estimatedMinutes: lesson.estimated_minutes ?? 0,
-      hasActivity: lesson.activities.length > 0,
+      position: lesson.posicion,
+      title: lesson.titulo,
+      estimatedMinutes: lesson.minutos_estimados ?? 0,
+      hasActivity: lesson.actividades.length > 0,
     })),
   }));
   const lessons = modules.flatMap((module) => module.lessons);
   return {
     id: row.id,
     slug: row.slug,
-    title: row.title,
-    summary: row.summary ?? "",
-    description: row.description ?? "",
-    audience: row.audience,
+    title: row.titulo,
+    summary: row.resumen ?? "",
+    description: row.descripcion ?? "",
+    audience: toAudience(row.audiencia),
     moduleCount: modules.length,
     lessonCount: lessons.length,
     estimatedMinutes: lessons.reduce((total, lesson) => total + lesson.estimatedMinutes, 0),

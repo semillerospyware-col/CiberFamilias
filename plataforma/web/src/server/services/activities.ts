@@ -25,8 +25,8 @@ async function requireSession(message: string) {
 }
 
 /**
- * Envía un intento. La calificación ocurre en la BD (RPC `submit_activity_attempt`):
- * el cliente nunca recibe `is_correct` antes de enviar.
+ * Envía un intento. La calificación ocurre en la BD (RPC `enviar_intento_actividad`):
+ * el cliente nunca recibe `es_correcta` antes de enviar.
  */
 export async function submitAttempt(input: ValidatedAttempt): Promise<AttemptResult> {
   const { supabase, userId } = await requireSession("Inicia sesión para guardar tus resultados.");
@@ -38,7 +38,7 @@ export async function submitAttempt(input: ValidatedAttempt): Promise<AttemptRes
 
   // Una respuesta por pregunta (si se repite, gana la última).
   const answers = [...new Map(input.answers.map((answer) => [answer.questionId, answer.optionId])).entries()].map(
-    ([questionId, optionId]) => ({ question_id: questionId, option_id: optionId }),
+    ([questionId, optionId]) => ({ questionId, optionId }),
   );
 
   const raw = await submitActivityAttempt(supabase, {
@@ -50,7 +50,7 @@ export async function submitAttempt(input: ValidatedAttempt): Promise<AttemptRes
   return toAttemptResult(raw);
 }
 
-/** El dueño califica su intento de 1 a 5 (RPC `rate_attempt`, que verifica la propiedad). */
+/** El dueño califica su intento de 1 a 5 (RPC `calificar_intento`, que verifica la propiedad). */
 export async function rateMyAttempt(attemptId: string, rating: number): Promise<void> {
   const { supabase } = await requireSession("Inicia sesión para calificar la actividad.");
   await rateAttempt(supabase, attemptId, rating);

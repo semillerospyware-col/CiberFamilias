@@ -33,7 +33,7 @@ const rateSchema = z.object({
     .max(5, { error: "La calificación máxima es 5." }),
 });
 
-/** Envía un intento: la calificación ocurre en la BD (RPC submit_activity_attempt). */
+/** Envía un intento: la calificación ocurre en la BD (RPC enviar_intento_actividad). */
 export async function submitAttemptAction(input: SubmitAttemptInput): Promise<ActionResult<AttemptResult>> {
   try {
     const data = parseInput(submitSchema, input, "Las respuestas enviadas no son válidas.");
@@ -45,7 +45,7 @@ export async function submitAttemptAction(input: SubmitAttemptInput): Promise<Ac
   }
 }
 
-/** El dueño califica su intento de 1 a 5 (RPC rate_attempt). */
+/** El dueño califica su intento de 1 a 5 (RPC calificar_intento). */
 export async function rateAttemptAction(attemptId: string, rating: number): Promise<ActionResult<null>> {
   try {
     const data = parseInput(rateSchema, { attemptId, rating }, "Calificación inválida.");
