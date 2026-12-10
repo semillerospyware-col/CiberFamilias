@@ -39,6 +39,9 @@ export function SiteHeader() {
           <Link href="/mi-progreso" className={navLinkClasses}>
             Mi progreso
           </Link>
+          <Link href="/creadores" className={navLinkClasses}>
+            Creadores
+          </Link>
           <Suspense fallback={null}>
             <StaffLink className={navLinkClasses} />
           </Suspense>
@@ -66,6 +69,9 @@ export function SiteHeader() {
               </Link>
               <Link href="/mi-progreso" className={navLinkClasses}>
                 Mi progreso
+              </Link>
+              <Link href="/creadores" className={navLinkClasses}>
+                Creadores
               </Link>
               <Suspense fallback={null}>
                 <StaffLink className={navLinkClasses} />
