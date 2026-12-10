@@ -19,6 +19,9 @@ export function SiteFooter() {
           <Link href="/mi-progreso" className={linkClasses}>
             Mi progreso
           </Link>
+          <Link href="/creadores" className={linkClasses}>
+            Creadores
+          </Link>
           <Link href="/registro" className={linkClasses}>
             Crear cuenta
           </Link>
