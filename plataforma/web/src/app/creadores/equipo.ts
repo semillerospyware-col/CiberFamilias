@@ -5,25 +5,69 @@
 
 export type TeamArea = "Liderazgo" | "Desarrollo" | "Diseño" | "Contenidos" | "Infraestructura" | "Asesoría";
 
+export type TeamLink = { kind: "github" | "portfolio" | "linkedin"; label: string; href: string };
+
+export type TeamProject = { name: string; description: string; tags: string[]; href?: string };
+
 export type TeamMember = {
   name: string;
   role: string;
   /** Título profesional, si aplica. */
   degree?: string;
+  location?: string;
   area: TeamArea;
   bio: string;
-  /** Temas o tareas en los que se enfoca, como etiquetas cortas. */
+  /** Temas o tecnologías en los que se enfoca, como etiquetas cortas. */
   focus: string[];
+  links?: TeamLink[];
+  /** Otros proyectos, fuera de CiberFamilias. */
+  projects?: TeamProject[];
 };
 
 export const team: TeamMember[] = [
   {
     name: "Daniel Yesid Casallas Paez",
-    role: "Desarrollador",
+    role: "Desarrollador full stack",
     degree: "Ingeniero de Sistemas",
+    location: "Bogotá, Colombia",
     area: "Desarrollo",
-    bio: "Por ahora es el único desarrollador del proyecto: lo lleva de punta a punta, desde el análisis y los casos de uso hasta la base de datos, la interfaz, los juegos y la infraestructura.",
-    focus: ["Full stack", "Next.js", "PostgreSQL", "Supabase", "Docker", "Ciberseguridad"],
+    bio: "Hoy es el único desarrollador de CiberFamilias y la lleva de punta a punta: análisis, base de datos, backend, interfaz, juegos e infraestructura. Su experiencia está en el desarrollo backend, la ingeniería de datos y la inteligencia artificial: pipelines ETL sobre millones de registros, modelos predictivos y agentes de IA que responden preguntas de negocio con datos estructurados.",
+    focus: [
+      "Next.js",
+      "Node.js",
+      "PostgreSQL",
+      "Python",
+      "Docker",
+      "Machine learning",
+      "Agentes de IA",
+      "Ciberseguridad",
+    ],
+    links: [
+      { kind: "github", label: "GitHub", href: "https://github.com/yesidcasallas" },
+      { kind: "portfolio", label: "Portafolio", href: "https://www.yesidcasallas.online/" },
+      { kind: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/yesidcasallas/" },
+    ],
+    projects: [
+      {
+        name: "Predicción de abandono de clientes",
+        description:
+          "Modelo de machine learning sobre más de 210.000 registros y 235 variables, con el procesamiento migrado de Pandas a PySpark.",
+        tags: ["Python", "PySpark", "XGBoost"],
+      },
+      {
+        name: "Agentes de IA para datos",
+        description:
+          "Agentes que responden preguntas comerciales en lenguaje natural sobre datos estructurados, con enrutamiento entre agentes especializados.",
+        tags: ["Python", "Polars", "LLMs"],
+      },
+      {
+        name: "pitagoras-ml",
+        description:
+          "Calculadora de triángulos rectángulos con una red neuronal y visualización de sus capas en tiempo real.",
+        tags: ["Astro", "Redes neuronales"],
+        href: "https://pitagoras-ml.vercel.app",
+      },
+    ],
   },
 ];
 
