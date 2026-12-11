@@ -1,24 +1,29 @@
 import type { Metadata } from "next";
 import {
   ArrowRight,
+  ArrowUpRight,
   Boxes,
+  Briefcase,
   Database,
   Eye,
   Gamepad2,
   GitBranch,
+  Globe,
+  GraduationCap,
   HeartHandshake,
   Layers,
   Lock,
+  MapPin,
   Palette,
   Server,
   Zap,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { GridBackground, GuideFrame } from "@/components/ui/grid-background";
-import { milestones, team, type TeamMember } from "./equipo";
+import { milestones, team, type TeamLink, type TeamMember } from "./equipo";
 
 export const metadata: Metadata = {
   title: "Creadores",
@@ -200,17 +205,137 @@ function TeamSection() {
               : "Cada integrante aporta desde su área: investigación, contenidos, diseño, desarrollo e infraestructura."
           }
         />
-        <ul
-          className={team.length === 1 ? "grid max-w-xl gap-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}
-        >
-          {team.map((member) => (
-            <li key={member.name}>
-              <MemberCard member={member} />
-            </li>
-          ))}
-        </ul>
+        {team.length === 1 ? (
+          <FeaturedMember member={team[0]} />
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {team.map((member) => (
+              <li key={member.name}>
+                <MemberCard member={member} />
+              </li>
+            ))}
+          </ul>
+        )}
       </Container>
     </section>
+  );
+}
+
+const linkIcons: Record<TeamLink["kind"], typeof Globe> = {
+  github: GitBranch,
+  portfolio: Globe,
+  linkedin: Briefcase,
+};
+
+const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+function FocusTags({ member }: { member: TeamMember }) {
+  return (
+    <ul aria-label={`Enfoque de ${member.name}`} className="flex flex-wrap gap-1.5">
+      {member.focus.map((topic) => (
+        <li
+          key={topic}
+          className="rounded-md border border-gray-400 px-2 py-0.5 font-mono text-[12px] text-gray-900"
+        >
+          {topic}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Perfil amplio para cuando el equipo es de una sola persona. */
+function FeaturedMember({ member }: { member: TeamMember }) {
+  return (
+    <article
+      aria-labelledby="perfil-nombre"
+      className="grid overflow-hidden rounded-xl border border-gray-400 bg-background md:grid-cols-[320px_1fr]"
+    >
+      <div className="flex flex-col gap-6 border-b border-gray-400 p-6 md:border-r md:border-b-0 md:p-8">
+        <span
+          aria-hidden="true"
+          className="flex size-16 items-center justify-center rounded-full border border-gray-400 bg-gray-200 font-mono text-lg font-medium text-gray-1000"
+        >
+          {initials(member.name)}
+        </span>
+        <div className="flex flex-col gap-2">
+          <h3
+            id="perfil-nombre"
+            className="text-xl font-semibold tracking-[-0.02em] text-balance text-gray-1000"
+          >
+            {member.name}
+          </h3>
+          <p className="text-gray-900">{member.role}</p>
+          <Badge className="self-start">{member.area}</Badge>
+        </div>
+        <dl className="flex flex-col gap-2 text-sm text-gray-900">
+          {member.degree ? (
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">Título</dt>
+              <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
+              <dd>{member.degree}</dd>
+            </div>
+          ) : null}
+          {member.location ? (
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">Ubicación</dt>
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              <dd>{member.location}</dd>
+            </div>
+          ) : null}
+        </dl>
+        {member.links?.length ? (
+          <ul aria-label={`Enlaces de ${member.name}`} className="flex flex-wrap gap-2">
+            {member.links.map((link) => {
+              const Icon = linkIcons[link.kind];
+              return (
+                <li key={link.href}>
+                  <a href={link.href} {...NEW_TAB} className={buttonClasses("secondary", "sm")}>
+                    <Icon aria-hidden="true" />
+                    {link.label}
+                    <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-8 p-6 md:p-8">
+        <p className="text-base leading-relaxed text-pretty text-gray-1000/90">{member.bio}</p>
+        <div className="flex flex-col gap-3">
+          <h4 className="font-mono text-[13px] tracking-wide text-gray-900 uppercase">Enfoque</h4>
+          <FocusTags member={member} />
+        </div>
+        {member.projects?.length ? (
+          <div className="flex flex-col gap-3">
+            <h4 className="font-mono text-[13px] tracking-wide text-gray-900 uppercase">Otros proyectos</h4>
+            <ul className="divide-y divide-gray-400 overflow-hidden rounded-xl border border-gray-400">
+              {member.projects.map((project) => (
+                <li key={project.name} className="flex flex-col gap-2 p-4">
+                  {project.href ? (
+                    <a
+                      href={project.href}
+                      {...NEW_TAB}
+                      className="inline-flex items-center gap-1 self-start font-medium text-gray-1000 underline-offset-4 hover:underline"
+                    >
+                      {project.name}
+                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                      <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                    </a>
+                  ) : (
+                    <p className="font-medium text-gray-1000">{project.name}</p>
+                  )}
+                  <p className="text-sm leading-relaxed text-gray-900">{project.description}</p>
+                  <p className="font-mono text-[12px] text-gray-900">{project.tags.join(" · ")}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </article>
   );
 }
 
@@ -234,16 +359,7 @@ function MemberCard({ member }: { member: TeamMember }) {
         <Badge>{member.area}</Badge>
       </div>
       <CardDescription className="flex-1">{member.bio}</CardDescription>
-      <ul aria-label={`Enfoque de ${member.name}`} className="flex flex-wrap gap-1.5">
-        {member.focus.map((topic) => (
-          <li
-            key={topic}
-            className="rounded-md border border-gray-400 px-2 py-0.5 font-mono text-[12px] text-gray-900"
-          >
-            {topic}
-          </li>
-        ))}
-      </ul>
+      <FocusTags member={member} />
     </Card>
   );
 }
