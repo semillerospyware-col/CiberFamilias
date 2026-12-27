@@ -15,6 +15,9 @@ export function toProfile(row: ProfileRow, email: string | null): Profile {
     fullName: row.nombre_completo,
     role: toRole(row.rol),
     grade: toGrade(row.grado),
+    position: row.cargo,
+    specialty: row.especialidad,
+    futureGoal: row.meta_futura,
   };
 }
 
@@ -34,6 +37,9 @@ export function toFallbackProfile(
     fullName: fullName || (user.email?.split("@")[0] ?? "Usuario"),
     role: "student" satisfies Role,
     grade: toGrade(meta.grado as number | string | null | undefined),
+    position: null,
+    specialty: null,
+    futureGoal: null,
   };
 }
 

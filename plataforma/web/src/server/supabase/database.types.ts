@@ -382,6 +382,9 @@ export type Database = {
           nombre_completo: string;
           rol: RolUsuario;
           grado: number | null;
+          cargo: string | null;
+          especialidad: string | null;
+          meta_futura: string | null;
           creado_en: string;
           actualizado_en: string;
         };
@@ -390,6 +393,9 @@ export type Database = {
           nombre_completo: string;
           rol?: RolUsuario;
           grado?: number | null;
+          cargo?: string | null;
+          especialidad?: string | null;
+          meta_futura?: string | null;
           creado_en?: string;
           actualizado_en?: string;
         };
@@ -398,6 +404,9 @@ export type Database = {
           nombre_completo?: string;
           rol?: RolUsuario;
           grado?: number | null;
+          cargo?: string | null;
+          especialidad?: string | null;
+          meta_futura?: string | null;
           creado_en?: string;
           actualizado_en?: string;
         };
@@ -596,6 +605,7 @@ export type Database = {
           total_lecciones: number;
           porcentaje: number | null;
           ultima_actividad_en: string | null;
+          meta_futura: string | null;
         }[];
       };
       tablero_resumen: {

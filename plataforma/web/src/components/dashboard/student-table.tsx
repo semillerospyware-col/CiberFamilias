@@ -62,6 +62,9 @@ export async function StudentTable({ students }: { students: StudentProgressRow[
             <tr key={s.userId} className={cn(s.inactive && "bg-warning/5")}>
               <th scope="row" className="px-3 py-1.5 text-left leading-tight font-medium">
                 {s.fullName}
+                {s.futureGoal ? (
+                  <span className="block text-xs font-normal wrap-break-word text-gray-900">Quiere ser: {s.futureGoal}</span>
+                ) : null}
               </th>
               <td className="px-3 py-1.5 leading-tight whitespace-nowrap text-gray-900">
                 {roleLabel[s.role]}

@@ -54,7 +54,19 @@ async function ProgressView() {
       <PageHeader
         eyebrow={roleLabel[user.role] + (user.grade ? ` · Grado ${user.grade}.°` : "")}
         title={`Hola, ${user.fullName.split(" ")[0] ?? user.fullName}`}
-        description="Este es tu avance en los cursos y tus últimos intentos en las actividades."
+        description={
+          <>
+            Este es tu avance en los cursos y tus últimos intentos en las actividades.
+            {user.role === "student" && !user.futureGoal ? (
+              <>
+                {" "}
+                <Link href="/perfil" className="font-medium text-gray-1000 underline underline-offset-4">
+                  Cuéntanos qué quieres ser
+                </Link>
+              </>
+            ) : null}
+          </>
+        }
       />
 
       <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400 sm:grid-cols-3">

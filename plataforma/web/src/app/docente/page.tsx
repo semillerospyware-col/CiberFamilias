@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Activity, ChartColumn, GraduationCap, TrendingUp, Users } from "lucide-react";
@@ -49,6 +50,7 @@ function DashboardSkeleton() {
 async function DashboardView() {
   await connection();
   const user = await requireStaff();
+  const jobTitle = [user.position, user.specialty].filter(Boolean).join(" · ");
   const { overview, activities, concepts, students } = await getDashboard();
 
   return (
@@ -56,7 +58,18 @@ async function DashboardView() {
       <PageHeader
         eyebrow="Dashboard docente"
         title="Seguimiento del curso"
-        description={`Hola, ${user.fullName}. Avance, puntajes y falencias de tus estudiantes y sus familias.`}
+        description={
+          jobTitle ? (
+            `${user.fullName} · ${jobTitle}`
+          ) : (
+            <>
+              Hola, {user.fullName}.{" "}
+              <Link href="/perfil" className="font-medium text-gray-1000 underline underline-offset-4">
+                Agrega tu cargo y especialidad
+              </Link>
+            </>
+          )
+        }
       />
 
       <section aria-label="Indicadores clave" className="shrink-0">

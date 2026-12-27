@@ -269,6 +269,31 @@ begin
   raise notice 'OK: el estudiante solo ve y edita su propio perfil (nombre/grado)';
 end $$;
 
+-- 3g-bis. Datos del perfil: guarda su meta, con límite de longitud y sin tocar la de otros
+do $$
+declare n int;
+begin
+  update public.perfiles set grado = 10, meta_futura = 'Ingeniera de sistemas' where id = current_setting('test.est1')::uuid;
+  get diagnostics n = row_count;
+  if n <> 1 or (select meta_futura from public.perfiles where id = current_setting('test.est1')::uuid) <> 'Ingeniera de sistemas' then
+    raise exception 'FALLO: el estudiante no pudo guardar su meta';
+  end if;
+  update public.perfiles set meta_futura = 'Hackeado' where id = current_setting('test.est2')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FALLO: cambió la meta de otro estudiante'; end if;
+  begin
+    update public.perfiles set meta_futura = repeat('x', 121) where id = current_setting('test.est1')::uuid;
+    raise exception 'FALLO: aceptó una meta de más de 120 caracteres';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.perfiles set meta_futura = '   ' where id = current_setting('test.est1')::uuid;
+    raise exception 'FALLO: aceptó una meta en blanco';
+  exception when check_violation then null;
+  end;
+  raise notice 'OK: el estudiante guarda grado y meta_futura solo en su perfil (1..120 caracteres)';
+end $$;
+
 -- 3h. Inscripción, progreso y finalización del curso
 do $$
 declare v_curso uuid; n int; v_total int;
@@ -423,6 +448,22 @@ begin
   if (select count(*) from public.perfiles) <> 5 + current_setting('test.base_perfiles')::int then raise exception 'FALLO: docente no ve todos los perfiles'; end if;
   if (select count(*) from public.cursos) <> 3 then raise exception 'FALLO: docente no ve el curso no publicado'; end if;
   raise notice 'OK: tableros funcionan para el docente: %', o;
+end $$;
+do $$
+declare n int;
+begin
+  if (select meta_futura from public.tablero_progreso_estudiantes()
+      where usuario_id = current_setting('test.est1')::uuid) is distinct from 'Ingeniera de sistemas' then
+    raise exception 'FALLO: el tablero no muestra la meta del estudiante';
+  end if;
+  update public.perfiles set cargo = 'Docente de aula', especialidad = 'Tecnología e Informática'
+   where id = current_setting('test.doc')::uuid;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALLO: el docente no pudo guardar cargo y especialidad'; end if;
+  update public.perfiles set meta_futura = 'Otra' where id = current_setting('test.est1')::uuid;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FALLO: el docente editó el perfil de un estudiante'; end if;
+  raise notice 'OK: el docente guarda cargo y especialidad, y ve (sin editar) la meta de cada estudiante';
 end $$;
 reset role;
 

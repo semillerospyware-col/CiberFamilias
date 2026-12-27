@@ -13,6 +13,12 @@ export interface Profile {
   fullName: string;
   role: Role;
   grade: 10 | 11 | null;
+  /** Cargo en la institución (solo docentes y administradores). */
+  position: string | null;
+  /** Área o especialidad que enseña (solo docentes y administradores). */
+  specialty: string | null;
+  /** Qué quiere ser en el futuro (solo estudiantes). */
+  futureGoal: string | null;
 }
 
 export interface CourseSummary {
@@ -169,6 +175,7 @@ export interface StudentProgressRow {
   totalLessons: number;
   percent: number;
   lastActivityAt: string | null;
+  futureGoal: string | null;
 }
 
 export interface TeacherDashboard {

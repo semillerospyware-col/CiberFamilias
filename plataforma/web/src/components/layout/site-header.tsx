@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { LogOut, Menu, UserRound } from "lucide-react";
 import { signOutAction } from "@/server/actions/auth";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -117,9 +117,15 @@ async function AuthControls() {
 
   return (
     <form action={signOutAction} className="flex items-center gap-2">
-      <span className="hidden max-w-40 truncate text-sm text-gray-900 md:inline" title={user.fullName}>
-        Hola, {firstName}
-      </span>
+      <Link
+        href="/perfil"
+        title="Mi perfil"
+        className={buttonClasses("ghost", "sm", "max-w-44 max-md:w-8 max-md:px-0")}
+      >
+        <UserRound aria-hidden="true" />
+        <span className="truncate max-md:sr-only">Hola, {firstName}</span>
+        <span className="sr-only">: ver mi perfil</span>
+      </Link>
       <button type="submit" className={buttonClasses("secondary", "sm")}>
         <LogOut aria-hidden="true" />
         Salir

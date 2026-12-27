@@ -48,6 +48,7 @@ Semántica de pasos: 100 fondo, 200 fondo hover, 300 fondo activo, 400 borde, 50
 - Ancho máximo 1440px, márgenes 16 / 24 / 32 px (móvil / tablet / escritorio).
 - Secciones de portada separadas 80–96px; bloques de las vistas de trabajo, 12–24px.
 - **Panel docente:** en escritorio cabe entero en la pantalla (`h-app`). Cada bloque es un `Panel` con título fijo, desplazamiento propio y cabecera de tabla fija.
+- **Mi perfil (`/perfil`):** resumen a la izquierda y formulario en dos columnas a la derecha. Los campos cambian con el rol. Se llega desde «Hola, …» en la cabecera.
 - **Lección:** en escritorio, lectura a la izquierda y actividad fija a la derecha; en móvil, una columna.
 - Hero con cuadrícula de guías de 1px (gray-400, discontinuas) y cruces «+» de 12px en las esquinas (dos líneas de 1px en gray-500), `aria-hidden`.
 

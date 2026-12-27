@@ -4,7 +4,7 @@ import { AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS, readProxySupabaseConfig } from "
 import type { Database } from "@/server/supabase/database.types";
 
 /** Rutas que exigen sesión (comprobación optimista; los servicios vuelven a verificar). */
-const PROTECTED_PREFIXES = ["/mi-progreso", "/docente"];
+const PROTECTED_PREFIXES = ["/mi-progreso", "/perfil", "/docente"];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
