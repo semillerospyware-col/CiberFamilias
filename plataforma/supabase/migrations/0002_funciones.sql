@@ -8,11 +8,18 @@
 begin;
 
 -- -----------------------------------------------------------------------------
+-- Esquema privado: ayudantes de RLS que no deben quedar expuestos como RPC.
+-- PostgREST solo publica el esquema public (PGRST_DB_SCHEMAS), así que lo que vive
+-- aquí no se puede llamar por /rest/v1/rpc. Privilegios en 0003_seguridad.sql.
+-- -----------------------------------------------------------------------------
+create schema if not exists privado;
+
+-- -----------------------------------------------------------------------------
 -- es_docente_o_administrador(): true si el usuario actual es docente o administrador.
 -- security definer para leer perfiles sin pasar por RLS (evita recursión en
 -- las políticas de perfiles que la usan).
 -- -----------------------------------------------------------------------------
-create or replace function public.es_docente_o_administrador()
+create or replace function privado.es_docente_o_administrador()
 returns boolean
 language sql
 stable
@@ -31,7 +38,7 @@ $$;
 -- Ayudantes para las políticas de aulas (security definer para que la política
 -- de aulas no consulte miembros_aula con RLS y viceversa: sin recursión).
 -- -----------------------------------------------------------------------------
-create or replace function public.es_docente_del_aula(p_aula_id uuid)
+create or replace function privado.es_docente_del_aula(p_aula_id uuid)
 returns boolean
 language sql
 stable
@@ -44,7 +51,7 @@ as $$
   );
 $$;
 
-create or replace function public.es_miembro_del_aula(p_aula_id uuid)
+create or replace function privado.es_miembro_del_aula(p_aula_id uuid)
 returns boolean
 language sql
 stable
@@ -450,7 +457,7 @@ set search_path = public, pg_temp
 as $$
 #variable_conflict use_column
 begin
-  if not public.es_docente_o_administrador() then
+  if not privado.es_docente_o_administrador() then
     raise exception 'Solo docentes o administradores pueden ver el tablero' using errcode = '42501';
   end if;
 
@@ -508,7 +515,7 @@ set search_path = public, pg_temp
 as $$
 #variable_conflict use_column
 begin
-  if not public.es_docente_o_administrador() then
+  if not privado.es_docente_o_administrador() then
     raise exception 'Solo docentes o administradores pueden ver el tablero' using errcode = '42501';
   end if;
 
@@ -547,7 +554,7 @@ set search_path = public, pg_temp
 as $$
 #variable_conflict use_column
 begin
-  if not public.es_docente_o_administrador() then
+  if not privado.es_docente_o_administrador() then
     raise exception 'Solo docentes o administradores pueden ver el tablero' using errcode = '42501';
   end if;
 
@@ -584,7 +591,7 @@ set search_path = public, pg_temp
 as $$
 #variable_conflict use_column
 begin
-  if not public.es_docente_o_administrador() then
+  if not privado.es_docente_o_administrador() then
     raise exception 'Solo docentes o administradores pueden ver el tablero' using errcode = '42501';
   end if;
 

@@ -20,6 +20,26 @@ export function formString(form: FormData, key: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+export const fullNameSchema = z
+  .string({ error: "Escribe tu nombre completo." })
+  .trim()
+  .min(3, { error: "Escribe tu nombre completo (mínimo 3 caracteres)." })
+  .max(80, { error: "El nombre es demasiado largo (máximo 80 caracteres)." });
+
+export const gradeSchema = z.preprocess(
+  (value) => (value === undefined || value === null || value === "" ? undefined : Number(value)),
+  z.union([z.literal(10), z.literal(11)], { error: "El grado debe ser 10.° u 11.°." }).optional(),
+);
+
+/** Texto corto opcional de una línea: une espacios repetidos y convierte el vacío en `null`. */
+export function optionalText(max: number, error: string) {
+  return z
+    .string()
+    .optional()
+    .transform((value) => value?.replace(/\s+/g, " ").trim() || null)
+    .pipe(z.string().max(max, { error }).nullable());
+}
+
 export const uuidSchema = z.uuid({ error: "Identificador inválido." });
 export const slugSchema = z
   .string()

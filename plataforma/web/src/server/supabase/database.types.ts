@@ -382,6 +382,9 @@ export type Database = {
           nombre_completo: string;
           rol: RolUsuario;
           grado: number | null;
+          cargo: string | null;
+          especialidad: string | null;
+          meta_futura: string | null;
           creado_en: string;
           actualizado_en: string;
         };
@@ -390,6 +393,9 @@ export type Database = {
           nombre_completo: string;
           rol?: RolUsuario;
           grado?: number | null;
+          cargo?: string | null;
+          especialidad?: string | null;
+          meta_futura?: string | null;
           creado_en?: string;
           actualizado_en?: string;
         };
@@ -398,6 +404,9 @@ export type Database = {
           nombre_completo?: string;
           rol?: RolUsuario;
           grado?: number | null;
+          cargo?: string | null;
+          especialidad?: string | null;
+          meta_futura?: string | null;
           creado_en?: string;
           actualizado_en?: string;
         };
@@ -555,22 +564,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      es_docente_del_aula: {
-        Args: {
-          p_aula_id: string;
-        };
-        Returns: boolean;
-      };
-      es_docente_o_administrador: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
-      es_miembro_del_aula: {
-        Args: {
-          p_aula_id: string;
-        };
-        Returns: boolean;
-      };
       generar_codigo_aula: {
         Args: Record<PropertyKey, never>;
         Returns: string;
@@ -612,6 +605,7 @@ export type Database = {
           total_lecciones: number;
           porcentaje: number | null;
           ultima_actividad_en: string | null;
+          meta_futura: string | null;
         }[];
       };
       tablero_resumen: {

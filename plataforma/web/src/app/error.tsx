@@ -15,8 +15,8 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
     error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
 
   return (
-    <Container className="py-24">
-      <GuideFrame className="mx-auto flex max-w-xl flex-col items-center gap-4 px-6 py-16 text-center">
+    <Container className="py-10">
+      <GuideFrame className="mx-auto flex max-w-xl flex-col items-center gap-4 px-6 py-10 text-center">
         <p className="font-mono text-sm text-error">Error</p>
         <h1 className="text-heading">Algo salió mal</h1>
         <p className="text-gray-900">No pudimos cargar esta sección. Intenta de nuevo en unos segundos.</p>

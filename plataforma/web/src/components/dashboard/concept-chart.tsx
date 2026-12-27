@@ -1,6 +1,5 @@
 import { TriangleExclamationPoint } from "lucide-react";
 import type { ConceptStat } from "@/domain/types";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const THRESHOLD = 0.4;
@@ -9,7 +8,7 @@ const THRESHOLD = 0.4;
 export function ConceptChart({ concepts }: { concepts: ConceptStat[] }) {
   if (concepts.length === 0) {
     return (
-      <p className="text-sm text-gray-900">Aún no hay respuestas suficientes para calcular falencias.</p>
+      <p className="p-3 text-sm text-gray-900">Aún no hay respuestas suficientes para calcular falencias.</p>
     );
   }
 
@@ -17,38 +16,40 @@ export function ConceptChart({ concepts }: { concepts: ConceptStat[] }) {
   const weak = sorted.filter((c) => c.errorRate > THRESHOLD).length;
 
   return (
-    <div className="flex flex-col gap-5">
-      <p className="flex items-center gap-2 text-sm text-gray-900">
-        {weak > 0 ? (
-          <>
-            <TriangleExclamationPoint className="size-4 text-error" aria-hidden="true" />
-            <span>
-              <strong className="font-semibold text-gray-1000">{weak}</strong>{" "}
-              {weak === 1 ? "concepto supera" : "conceptos superan"} el 40 % de error.
-            </span>
-          </>
-        ) : (
-          "Ningún concepto supera el 40 % de error."
-        )}
-      </p>
-      <ul className="flex flex-col gap-4">
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-gray-400 px-3 py-1.5 text-xs text-gray-900">
+        <p className="flex items-center gap-1.5">
+          {weak > 0 ? (
+            <>
+              <TriangleExclamationPoint className="size-3.5 text-error" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold text-gray-1000">{weak}</strong>{" "}
+                {weak === 1 ? "concepto supera" : "conceptos superan"} el 40 % de error.
+              </span>
+            </>
+          ) : (
+            "Ningún concepto supera el 40 % de error."
+          )}
+        </p>
+        <p className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-px bg-gray-1000/60" aria-hidden="true" />
+          Umbral de alerta: 40 %
+        </p>
+      </div>
+      <ul className="flex flex-col py-1">
         {sorted.map((c) => {
           const pct = Math.round(c.errorRate * 100);
           const isWeak = c.errorRate > THRESHOLD;
           return (
-            <li key={c.concept} className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-medium">{c.concept}</span>
-                  {isWeak ? <Badge tone="error">Falencia</Badge> : null}
-                </span>
-                <span className="shrink-0 font-mono text-[13px] text-gray-900">
-                  <span className={cn(isWeak && "text-error")}>{pct} %</span>
-                  <span className="hidden sm:inline"> · {c.answers} resp.</span>
-                  <span className="sr-only"> de error en {c.answers} respuestas</span>
-                </span>
-              </div>
-              <div className="relative h-2 rounded-full bg-gray-300" aria-hidden="true">
+            <li
+              key={c.concept}
+              className="grid grid-cols-[minmax(0,1fr)_minmax(4rem,1fr)_7.5rem] items-center gap-3 px-3 py-1 text-[13px]"
+            >
+              <span className="leading-tight font-medium">
+                {c.concept}
+                {isWeak ? <span className="font-normal text-error"> · Falencia</span> : null}
+              </span>
+              <div className="relative h-1.5 rounded-full bg-gray-300" aria-hidden="true">
                 <div
                   className={cn("h-full rounded-full", isWeak ? "bg-error" : "bg-gray-700")}
                   style={{ width: `${Math.min(100, pct)}%` }}
@@ -59,14 +60,15 @@ export function ConceptChart({ concepts }: { concepts: ConceptStat[] }) {
                   style={{ left: `${THRESHOLD * 100}%` }}
                 />
               </div>
+              <span className="text-right font-mono text-xs whitespace-nowrap text-gray-900">
+                <span className={cn(isWeak && "text-error")}>{pct} %</span>
+                <span aria-hidden="true"> · {c.answers} resp.</span>
+                <span className="sr-only"> de error en {c.answers} respuestas</span>
+              </span>
             </li>
           );
         })}
       </ul>
-      <p className="flex items-center gap-2 text-xs text-gray-900">
-        <span className="inline-block h-3 w-px bg-gray-1000/60" aria-hidden="true" />
-        Umbral de alerta: 40 %
-      </p>
-    </div>
+    </>
   );
 }

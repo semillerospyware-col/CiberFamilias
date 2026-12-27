@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { LogOut, Menu, UserRound } from "lucide-react";
 import { signOutAction } from "@/server/actions/auth";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -13,17 +13,17 @@ import { isStaff } from "@/lib/utils";
 const navLinkClasses =
   "rounded-md px-3 py-2 text-sm font-medium text-gray-900 transition-colors duration-150 hover:text-gray-1000";
 
-/** Navbar sticky translúcida con desenfoque (64 px). */
+/** Navbar sticky translúcida con desenfoque (56 px). */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-400 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 h-(--header-h) border-b border-gray-400 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-gray-1000 focus:px-3 focus:py-2 focus:text-sm focus:text-background"
       >
         Saltar al contenido
       </a>
-      <Container className="flex h-16 items-center gap-2">
+      <Container className="flex h-full items-center gap-2">
         <Link
           href="/"
           className="mr-2 flex items-center gap-2 rounded-md text-[15px] font-semibold tracking-[-0.02em] text-gray-1000"
@@ -117,9 +117,15 @@ async function AuthControls() {
 
   return (
     <form action={signOutAction} className="flex items-center gap-2">
-      <span className="hidden max-w-40 truncate text-sm text-gray-900 md:inline" title={user.fullName}>
-        Hola, {firstName}
-      </span>
+      <Link
+        href="/perfil"
+        title="Mi perfil"
+        className={buttonClasses("ghost", "sm", "max-w-44 max-md:w-8 max-md:px-0")}
+      >
+        <UserRound aria-hidden="true" />
+        <span className="truncate max-md:sr-only">Hola, {firstName}</span>
+        <span className="sr-only">: ver mi perfil</span>
+      </Link>
       <button type="submit" className={buttonClasses("secondary", "sm")}>
         <LogOut aria-hidden="true" />
         Salir

@@ -10,16 +10,16 @@ type SyllabusProps = {
   compact?: boolean;
 };
 
-/** Temario por módulos con estado de cada lección. */
+/** Temario por módulos con estado de cada lección; en pantallas anchas fluye en dos columnas. */
 export function Syllabus({ courseSlug, modules, currentLessonSlug, compact = false }: SyllabusProps) {
   return (
-    <ol className="flex flex-col gap-6">
+    <ol className={cn("-mb-4", !compact && "gap-5 xl:columns-2")}>
       {modules.map((mod) => {
         const done = mod.lessons.filter((l) => l.completed).length;
         return (
-          <li key={mod.id} className="flex flex-col gap-3">
+          <li key={mod.id} className="flex break-inside-avoid flex-col gap-1.5 pb-4">
             <div className="flex items-baseline justify-between gap-4">
-              <h3 className={cn("font-semibold tracking-[-0.01em]", compact ? "text-sm" : "text-base")}>
+              <h3 className={"text-sm font-semibold tracking-[-0.01em]"}>
                 <span className="mr-2 font-mono text-xs font-normal text-gray-900">
                   {String(mod.position).padStart(2, "0")}
                 </span>
@@ -29,7 +29,7 @@ export function Syllabus({ courseSlug, modules, currentLessonSlug, compact = fal
                 {done}/{mod.lessons.length}
               </span>
             </div>
-            {!compact && mod.summary ? <p className="text-sm text-gray-900">{mod.summary}</p> : null}
+            {!compact && mod.summary ? <p className="text-[13px] leading-snug text-gray-900">{mod.summary}</p> : null}
             <ol className="flex flex-col divide-y divide-gray-400 overflow-hidden rounded-xl border border-gray-400">
               {mod.lessons.map((lesson) => {
                 const current = lesson.slug === currentLessonSlug;
@@ -39,19 +39,19 @@ export function Syllabus({ courseSlug, modules, currentLessonSlug, compact = fal
                       href={`/cursos/${courseSlug}/${lesson.slug}`}
                       aria-current={current ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-gray-100 focus-visible:-outline-offset-2",
+                        "flex items-center gap-3 px-3 py-2 text-[13px] transition-colors duration-150 hover:bg-gray-100 focus-visible:-outline-offset-2",
                         current && "bg-gray-200 hover:bg-gray-200",
                       )}
                     >
                       <span
                         className={cn(
-                          "flex size-5 shrink-0 items-center justify-center rounded-full border",
+                          "flex size-4 shrink-0 items-center justify-center rounded-full border",
                           lesson.completed
                             ? "border-success bg-success text-background"
                             : "border-gray-500 text-transparent",
                         )}
                       >
-                        <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                        <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span

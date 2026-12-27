@@ -32,10 +32,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default function CoursePage({ params }: { params: Params }) {
   return (
-    <Container className="py-12 md:py-16">
+    <Container className="py-4">
       <Link
         href="/cursos"
-        className="mb-8 inline-flex items-center gap-1 rounded-md text-sm text-gray-900 transition-colors hover:text-gray-1000"
+        className="mb-3 inline-flex items-center gap-1 rounded-md text-[13px] text-gray-900 transition-colors hover:text-gray-1000"
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
         Todos los cursos
@@ -50,8 +50,8 @@ export default function CoursePage({ params }: { params: Params }) {
 function CourseSkeleton() {
   return (
     <LoadingRegion label="Cargando curso…">
-      <div className="grid gap-12 lg:grid-cols-[1fr_360px]">
-        <div className="flex flex-col gap-10">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex flex-col gap-5">
           <PageHeaderSkeleton />
           <ListSkeleton rows={6} />
         </div>
@@ -76,25 +76,27 @@ async function CourseView({ params }: { params: Params }) {
   const finished = course.lessonCount > 0 && course.completedLessons >= course.lessonCount;
 
   return (
-    <div className="grid items-start gap-12 lg:grid-cols-[1fr_360px]">
-      <div className="flex min-w-0 flex-col gap-10">
-        <header className="flex flex-col gap-4">
-          <AudienceBadge audience={course.audience} />
-          <h1 className="text-heading text-balance">{course.title}</h1>
-          <p className="text-lg leading-relaxed text-pretty text-gray-900">{course.summary}</p>
-          <CourseMeta course={course} />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <header className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-title text-balance">{course.title}</h1>
+            <AudienceBadge audience={course.audience} />
+            <CourseMeta course={course} />
+          </div>
+          <p className="text-sm leading-relaxed text-pretty text-gray-900">{course.summary}</p>
         </header>
 
         {course.description ? (
-          <section aria-labelledby="descripcion" className="flex flex-col gap-4">
+          <section aria-labelledby="descripcion" className="max-w-[90ch]">
             <h2 id="descripcion" className="sr-only">
               Descripción
             </h2>
-            <Markdown source={course.description} />
+            <Markdown source={course.description} className="gap-2 text-sm" />
           </section>
         ) : null}
 
-        <section aria-labelledby="temario" className="flex flex-col gap-6">
+        <section aria-labelledby="temario" className="flex flex-col gap-3">
           <h2 id="temario" className="text-subheading">
             Temario
           </h2>
@@ -106,8 +108,8 @@ async function CourseView({ params }: { params: Params }) {
         </section>
       </div>
 
-      <aside aria-label="Tu avance" className="lg:sticky lg:top-24">
-        <div className="flex flex-col gap-5 rounded-xl border border-gray-400 bg-gray-100 p-6">
+      <aside aria-label="Tu avance" className="lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
+        <div className="flex flex-col gap-4 rounded-xl border border-gray-400 bg-gray-100 p-4">
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-medium">Tu avance</h2>

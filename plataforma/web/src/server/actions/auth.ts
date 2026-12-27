@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/domain/types";
 import { toActionError } from "@/server/errors";
 import { signInWithPassword, signOut, signUpWithPassword } from "@/server/services/auth";
-import { formString, parseInput } from "@/server/validation";
+import { formString, fullNameSchema, gradeSchema, parseInput } from "@/server/validation";
 
 const emailSchema = z
   .string({ error: "Escribe tu correo." })
@@ -20,18 +20,9 @@ const signInSchema = z.object({
   next: z.string().max(500).optional(),
 });
 
-const gradeSchema = z.preprocess(
-  (value) => (value === undefined || value === null || value === "" ? undefined : Number(value)),
-  z.union([z.literal(10), z.literal(11)], { error: "El grado debe ser 10.° u 11.°." }).optional(),
-);
-
 const signUpSchema = z
   .object({
-    fullName: z
-      .string({ error: "Escribe tu nombre completo." })
-      .trim()
-      .min(3, { error: "Escribe tu nombre completo (mínimo 3 caracteres)." })
-      .max(80, { error: "El nombre es demasiado largo (máximo 80 caracteres)." }),
+    fullName: fullNameSchema,
     email: emailSchema,
     password: z
       .string({ error: "Escribe una contraseña." })

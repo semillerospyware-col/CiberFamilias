@@ -28,8 +28,8 @@ export function ResultSummary({ result, passingScore, durationSeconds, onRetry, 
   }, []);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div aria-live="polite" className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
+      <div aria-live="polite" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {result.passed ? (
             <CircleCheck className="size-6 text-success" aria-hidden="true" />
@@ -67,7 +67,7 @@ export function ResultSummary({ result, passingScore, durationSeconds, onRetry, 
 
       {children}
 
-      <div className="flex flex-col gap-6 border-t border-gray-400 pt-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-t border-gray-400 pt-4 sm:flex-row sm:items-end sm:justify-between">
         <StarRating attemptId={result.attemptId} />
         <Button variant="secondary" onClick={onRetry}>
           <RotateCcw aria-hidden="true" />
@@ -90,11 +90,11 @@ function Stat({
   highlight?: "success" | "error";
 }) {
   return (
-    <div className="flex flex-col gap-1 bg-background p-4">
+    <div className="flex flex-col gap-0.5 bg-background px-3 py-2">
       <span className="text-[13px] text-gray-900">{label}</span>
       <span
         className={cn(
-          "font-mono text-2xl font-semibold tracking-tight",
+          "font-mono text-xl font-semibold tracking-tight",
           highlight === "success" && "text-success",
           highlight === "error" && "text-error",
         )}

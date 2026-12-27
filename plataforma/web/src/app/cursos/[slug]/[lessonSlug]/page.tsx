@@ -15,7 +15,7 @@ import { Markdown } from "@/components/markdown";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
-import { formatMinutes } from "@/lib/utils";
+import { cn, formatMinutes } from "@/lib/utils";
 
 type Params = Promise<{ slug: string; lessonSlug: string }>;
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default function LessonPage({ params }: { params: Params }) {
   return (
-    <Container className="max-w-[880px] py-10 md:py-14">
+    <Container className="py-3">
       <Suspense fallback={<LessonSkeleton />}>
         <LessonView params={params} />
       </Suspense>
@@ -43,19 +43,18 @@ export default function LessonPage({ params }: { params: Params }) {
 function LessonSkeleton() {
   return (
     <LoadingRegion label="Cargando lección…">
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
         <Skeleton className="h-4 w-64" />
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-10 w-3/4" />
+        <Skeleton className="h-7 w-1/2" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-4 w-full" />
+            ))}
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <Skeleton className="h-96 w-full rounded-xl" />
         </div>
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-4 w-full" />
-          ))}
-          <Skeleton className="h-4 w-2/3" />
-        </div>
-        <Skeleton className="h-72 w-full rounded-xl" />
       </div>
     </LoadingRegion>
   );
@@ -67,7 +66,7 @@ async function LessonView({ params }: { params: Params }) {
   if (!lesson) notFound();
 
   return (
-    <article className="flex flex-col gap-10">
+    <article className={cn("flex flex-col gap-2.5", !lesson.activity && "mx-auto max-w-3xl")}>
       <nav aria-label="Migas de pan">
         <ol className="flex flex-wrap items-center gap-1 text-[13px] text-gray-900">
           <li>
@@ -92,33 +91,49 @@ async function LessonView({ params }: { params: Params }) {
         </ol>
       </nav>
 
-      <header className="flex flex-col gap-3">
-        <p className="font-mono text-[13px] text-gray-900">
+      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className="text-title text-balance">{lesson.title}</h1>
+        <p className="font-mono text-xs text-gray-900">
           Módulo {lesson.module.position} · {lesson.module.title}
         </p>
-        <h1 className="text-heading text-balance">{lesson.title}</h1>
-        <p className="flex items-center gap-1.5 text-[13px] text-gray-900">
+        <p className="flex items-center gap-1.5 text-xs text-gray-900">
           <Clock className="size-3.5" aria-hidden="true" />
           {formatMinutes(lesson.estimatedMinutes)} de lectura
         </p>
       </header>
 
-      {lesson.videoUrl ? <LessonVideo url={lesson.videoUrl} title={lesson.title} /> : null}
+      {/* En escritorio, lectura a la izquierda y actividad fija a la derecha. En móvil, el orden del DOM:
+          lectura, actividad y cierre. La fila `1fr` absorbe el alto sobrante de la actividad. */}
+      <div
+        className={cn(
+          "grid gap-x-6 gap-y-5",
+          lesson.activity && "lg:grid-cols-2 lg:grid-rows-[auto_1fr]",
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          {lesson.videoUrl ? <LessonVideo url={lesson.videoUrl} title={lesson.title} /> : null}
+          <Markdown source={lesson.contentMd} />
+        </div>
 
-      <Markdown source={lesson.contentMd} />
+        {lesson.activity ? (
+          <ActivityPlayer
+            activity={lesson.activity}
+            className="lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:self-start lg:overflow-y-auto"
+          />
+        ) : null}
 
-      {lesson.activity ? <ActivityPlayer activity={lesson.activity} /> : null}
-
-      <LessonFooter lesson={lesson} loggedIn={user !== null} />
-
-      <LessonNav courseSlug={lesson.course.slug} prev={lesson.prev} next={lesson.next} />
+        <div className="flex min-w-0 flex-col gap-3">
+          <LessonFooter lesson={lesson} loggedIn={user !== null} />
+          <LessonNav courseSlug={lesson.course.slug} prev={lesson.prev} next={lesson.next} />
+        </div>
+      </div>
     </article>
   );
 }
 
 function LessonFooter({ lesson, loggedIn }: { lesson: LessonDetail; loggedIn: boolean }) {
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-gray-400 p-6 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border border-gray-400 p-3 sm:flex-row sm:items-center sm:justify-between">
       {lesson.enrolled ? (
         <>
           <p className="text-sm text-gray-900">
@@ -165,7 +180,7 @@ function LessonNav({
 }) {
   if (!prev && !next) return null;
   const linkClasses =
-    "group flex flex-col gap-1 rounded-xl border border-gray-400 p-4 transition-colors duration-200 hover:border-gray-500 hover:bg-gray-100";
+    "group flex flex-col gap-0.5 rounded-xl border border-gray-400 px-3 py-2 transition-colors duration-200 hover:border-gray-500 hover:bg-gray-100";
   return (
     <nav aria-label="Lecciones" className="grid gap-3 sm:grid-cols-2">
       {prev ? (

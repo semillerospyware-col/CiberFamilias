@@ -23,6 +23,10 @@
   --ds-success: #45d483;
   --ds-error: #ff4d4d;
   --ds-warning: #f5a524;
+
+  /* Alto fijo de la cabecera y del pie en escritorio: lo usan las vistas a pantalla completa. */
+  --header-h: 3.5rem;
+  --footer-h: 3rem;
 }
 
 @media (prefers-color-scheme: light) {
@@ -146,31 +150,44 @@
   }
 }
 
+/* Alto visible entre la cabecera y el pie: vistas que caben enteras en un portátil. */
+@utility h-app {
+  height: calc(100dvh - var(--header-h) - var(--footer-h));
+}
+
 /* Título grande con tracking cerrado */
 @utility text-hero {
-  font-size: 3rem;
-  line-height: 1;
+  font-size: 2.5rem;
+  line-height: 1.05;
   letter-spacing: -0.04em;
   font-weight: 600;
 
   @media (width >= 48rem) {
-    font-size: 4rem;
+    font-size: 3.5rem;
   }
 }
 
 @utility text-heading {
-  font-size: 2rem;
-  line-height: 1.1;
+  font-size: 1.625rem;
+  line-height: 1.15;
   letter-spacing: -0.03em;
   font-weight: 600;
 
   @media (width >= 48rem) {
-    font-size: 2.5rem;
+    font-size: 2rem;
   }
 }
 
-@utility text-subheading {
+/* Título de las vistas de trabajo (catálogo, lección, progreso, panel docente) */
+@utility text-title {
   font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+@utility text-subheading {
+  font-size: 1.125rem;
   line-height: 1.3;
   letter-spacing: -0.02em;
   font-weight: 600;

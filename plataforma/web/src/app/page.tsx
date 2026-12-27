@@ -42,12 +42,12 @@ function Hero() {
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden border-b border-gray-400">
       <GridBackground />
-      <Container className="relative py-12 md:py-28">
-        <GuideFrame className="bg-background/60 px-5 py-12 backdrop-blur-[1px] sm:px-8 md:px-12 md:py-20">
-          <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+      <Container className="relative py-6 md:py-8">
+        <GuideFrame className="bg-background/60 px-5 py-8 backdrop-blur-[1px] sm:px-8 md:px-12 md:py-9">
+          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
             <Link
               href="/cursos"
-              className="mb-8 inline-flex h-8 items-center gap-2 rounded-full border border-gray-400 bg-gray-100 px-3 text-[13px] font-medium text-gray-900 transition-colors hover:border-gray-500 hover:text-gray-1000"
+              className="mb-4 inline-flex h-8 items-center gap-2 rounded-full border border-gray-400 bg-gray-100 px-3 text-[13px] font-medium text-gray-900 transition-colors hover:border-gray-500 hover:text-gray-1000"
             >
               <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
               Grados 10.° y 11.°<span className="hidden sm:inline"> y sus familias</span>
@@ -56,11 +56,11 @@ function Hero() {
             <h1 id="hero-title" className="text-hero text-balance">
               Aprende a protegerte en internet, en familia
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-gray-900 md:text-lg">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-pretty text-gray-900 md:text-lg">
               Cursos cortos y juegos de ciberseguridad para estudiantes y sus padres o cuidadores. Detecta el
               phishing, cuida tus contraseñas y acompaña a tu familia en la red.
             </p>
-            <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+            <div className="mt-6 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
               <ButtonLink href="/registro" size="lg" className="w-full sm:w-auto">
                 Empezar
               </ButtonLink>
@@ -68,7 +68,7 @@ function Hero() {
                 Ver cursos
               </ButtonLink>
             </div>
-            <div className="mt-8 w-full max-w-md">
+            <div className="mt-6 w-full max-w-md">
               <CommandBox command="activa --verificacion-en-dos-pasos" />
               <p className="mt-2 text-[13px] text-gray-900">
                 Consejo del día: cópialo y compártelo con tu familia.
@@ -109,7 +109,7 @@ function SectionHeading({
   description: string;
 }) {
   return (
-    <div className="flex max-w-2xl flex-col gap-3">
+    <div className="flex max-w-3xl flex-col gap-2">
       <p className="font-mono text-[13px] tracking-wide text-gray-900 uppercase">{eyebrow}</p>
       <h2 id={id} className="text-heading text-balance">
         {title}
@@ -121,8 +121,8 @@ function SectionHeading({
 
 function RoutesSection() {
   return (
-    <section aria-labelledby="rutas-title" className="py-24 md:py-32">
-      <Container className="flex flex-col gap-12">
+    <section aria-labelledby="rutas-title" className="py-10 md:py-12">
+      <Container className="flex flex-col gap-6">
         <SectionHeading
           id="rutas-title"
           eyebrow="Dos rutas"
@@ -162,7 +162,7 @@ async function RoutesGrid() {
         return (
           <article
             key={audience}
-            className="flex flex-col gap-6 rounded-xl border border-gray-400 p-6 md:p-8"
+            className="flex flex-col gap-4 rounded-xl border border-gray-400 p-5"
           >
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-md border border-gray-400 bg-gray-100">
@@ -178,7 +178,7 @@ async function RoutesGrid() {
                     <li key={course.id}>
                       <Link
                         href={`/cursos/${course.slug}`}
-                        className="flex items-center justify-between gap-4 px-4 py-3 text-sm transition-colors hover:bg-gray-100"
+                        className="flex items-center justify-between gap-4 px-4 py-2 text-sm transition-colors hover:bg-gray-100"
                       >
                         <span className="font-medium text-gray-1000">{course.title}</span>
                         <span className="shrink-0 font-mono text-xs text-gray-900">
@@ -213,7 +213,7 @@ function RoutesSkeleton() {
   return (
     <div className="grid gap-4 md:grid-cols-2" role="status" aria-label="Cargando rutas">
       {[0, 1].map((i) => (
-        <div key={i} className="flex flex-col gap-4 rounded-xl border border-gray-400 p-6 md:p-8">
+        <div key={i} className="flex flex-col gap-4 rounded-xl border border-gray-400 p-5">
           <Skeleton className="h-10 w-48" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-28 w-full" />
@@ -262,9 +262,9 @@ function GamesSection() {
   return (
     <section
       aria-labelledby="juegos-title"
-      className="border-y border-gray-400 bg-background-2 py-24 md:py-32"
+      className="border-y border-gray-400 bg-background-2 py-10 md:py-12"
     >
-      <Container className="flex flex-col gap-12">
+      <Container className="flex flex-col gap-6">
         <SectionHeading
           id="juegos-title"
           eyebrow="Aprende jugando"
@@ -278,7 +278,7 @@ function GamesSection() {
             {games.map((game) => (
               <li
                 key={game.title}
-                className="-mt-px -ml-px flex flex-col gap-3 border-t border-l border-gray-400 bg-background p-6 md:p-8"
+                className="-mt-px -ml-px flex flex-col gap-2 border-t border-l border-gray-400 bg-background p-5"
               >
                 <game.icon className="size-5 text-gray-1000" aria-hidden="true" />
                 <h3 className="font-semibold tracking-[-0.01em]">{game.title}</h3>
@@ -308,16 +308,16 @@ const previewConcepts = [
 
 function TeachersSection() {
   return (
-    <section aria-labelledby="docentes-title" className="py-24 md:py-32">
-      <Container className="grid items-center gap-12 lg:grid-cols-2">
-        <div className="flex flex-col gap-6">
+    <section aria-labelledby="docentes-title" className="py-10 md:py-12">
+      <Container className="grid items-center gap-8 lg:grid-cols-2">
+        <div className="flex flex-col gap-4">
           <SectionHeading
             id="docentes-title"
             eyebrow="Para docentes"
             title="Ve quién avanza y qué conceptos cuestan más"
             description="Un dashboard con el avance de cada estudiante, el puntaje y la calificación de cada actividad y las falencias por concepto."
           />
-          <ul className="flex flex-col gap-3 text-sm text-gray-900">
+          <ul className="flex flex-col gap-2 text-sm text-gray-900">
             <li className="flex items-start gap-3">
               <ChartColumn className="mt-0.5 size-4 shrink-0 text-gray-1000" aria-hidden="true" />
               Puntaje promedio y estrellas por actividad.
@@ -342,7 +342,7 @@ function TeachersSection() {
 
         {/* Vista previa ilustrativa (datos de ejemplo) */}
         <figure className="rounded-xl border border-gray-400 bg-gray-100 p-2">
-          <div className="rounded-lg border border-gray-400 bg-background p-6">
+          <div className="rounded-lg border border-gray-400 bg-background p-4">
             <div className="grid grid-cols-3 gap-3">
               {[
                 ["Estudiantes", "128"],
@@ -355,7 +355,7 @@ function TeachersSection() {
                 </div>
               ))}
             </div>
-            <p className="mt-6 text-xs font-medium text-gray-900">Puntaje promedio por actividad</p>
+            <p className="mt-4 text-xs font-medium text-gray-900">Puntaje promedio por actividad</p>
             <ul className="mt-3 flex flex-col gap-2">
               {previewBars.map((bar) => (
                 <li key={bar.label} className="grid grid-cols-[1fr_2fr] items-center gap-3 text-xs">
@@ -369,7 +369,7 @@ function TeachersSection() {
                 </li>
               ))}
             </ul>
-            <p className="mt-6 text-xs font-medium text-gray-900">Tasa de error por concepto</p>
+            <p className="mt-4 text-xs font-medium text-gray-900">Tasa de error por concepto</p>
             <ul className="mt-3 flex flex-col gap-2">
               {previewConcepts.map((bar) => (
                 <li key={bar.label} className="grid grid-cols-[1fr_2fr] items-center gap-3 text-xs">
@@ -401,9 +401,9 @@ function TeachersSection() {
 
 function FinalCta() {
   return (
-    <section aria-labelledby="cta-title" className="relative overflow-hidden border-t border-gray-400 py-24">
+    <section aria-labelledby="cta-title" className="relative overflow-hidden border-t border-gray-400 py-12">
       <GridBackground />
-      <Container className="relative flex flex-col items-center gap-6 text-center">
+      <Container className="relative flex flex-col items-center gap-4 text-center">
         <h2 id="cta-title" className="text-heading text-balance">
           Empieza hoy, en menos de cinco minutos
         </h2>

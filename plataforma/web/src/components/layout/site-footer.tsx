@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { ShieldLogo } from "./shield-logo";
 
-const linkClasses = "text-sm text-gray-900 transition-colors duration-150 hover:text-gray-1000";
+const linkClasses = "text-[13px] text-gray-900 transition-colors duration-150 hover:text-gray-1000";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-gray-400 py-12">
-      <Container className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-sm text-gray-900">
+    <footer className="border-t border-gray-400 py-4 lg:h-(--footer-h) lg:py-0">
+      <Container className="flex h-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 text-[13px] text-gray-900">
           <ShieldLogo className="size-4 text-gray-1000" />
           <span>CiberFamilias · Semillero Spyware</span>
         </div>

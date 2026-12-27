@@ -60,5 +60,6 @@ export function toStudentProgressRow(row: StudentProgressDbRow): StudentProgress
     totalLessons: num(row.total_lecciones),
     percent: roundTo(num(row.porcentaje), 0),
     lastActivityAt: row.ultima_actividad_en ?? null,
+    futureGoal: row.meta_futura ?? null,
   };
 }

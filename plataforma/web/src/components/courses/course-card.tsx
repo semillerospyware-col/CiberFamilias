@@ -35,9 +35,11 @@ export function CourseMeta({ course }: { course: CourseSummary }) {
 /** Tarjeta de curso; toda la tarjeta es un enlace. */
 export function CourseCard({ course }: { course: CourseSummary }) {
   return (
-    <article className="group relative flex h-full flex-col gap-4 rounded-xl border border-gray-400 bg-background p-6 transition-colors duration-200 hover:border-gray-500 hover:bg-gray-100 has-[a:focus-visible]:border-gray-500">
-      <AudienceBadge audience={course.audience} />
-      <div className="flex flex-1 flex-col gap-2">
+    <article className="group relative flex h-full flex-col gap-3 rounded-xl border border-gray-400 bg-background p-4 transition-colors duration-200 hover:border-gray-500 hover:bg-gray-100 has-[a:focus-visible]:border-gray-500">
+      <div className="flex">
+        <AudienceBadge audience={course.audience} />
+      </div>
+      <div className="flex flex-1 flex-col gap-1">
         <h3 className="text-lg font-semibold tracking-[-0.02em] text-gray-1000">
           <Link
             href={`/cursos/${course.slug}`}

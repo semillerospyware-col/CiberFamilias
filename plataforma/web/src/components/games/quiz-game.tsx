@@ -94,7 +94,7 @@ export function QuizGame({ activity }: Props) {
           <h4 id={`fb-${activity.id}`} className="text-sm font-medium">
             Retroalimentación por pregunta
           </h4>
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-2">
             {questions.map((q, i) => {
               const fb = byId.get(q.id);
               const chosen = q.options.find((o) => o.id === answers[q.id]);
@@ -104,7 +104,7 @@ export function QuizGame({ activity }: Props) {
                 <li
                   key={q.id}
                   className={cn(
-                    "flex flex-col gap-2 rounded-xl border p-4",
+                    "flex flex-col gap-1.5 rounded-xl border p-3",
                     correct ? "border-success/40" : "border-error/40",
                   )}
                 >
@@ -146,7 +146,7 @@ export function QuizGame({ activity }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between text-[13px] text-gray-900">
           <span>
@@ -159,26 +159,26 @@ export function QuizGame({ activity }: Props) {
         <Progress value={(answeredCount / questions.length) * 100} label="Preguntas respondidas" size="sm" />
       </div>
 
-      <fieldset key={question.id} className="flex flex-col gap-4">
+      <fieldset key={question.id} className="flex flex-col">
         <legend
           ref={questionHeadingRef}
           tabIndex={-1}
-          className="mb-4 text-lg leading-snug font-medium text-balance focus:outline-none"
+          className="mb-3 text-base leading-snug font-medium text-balance focus:outline-none"
         >
           {question.prompt}
         </legend>
-        <div className={cn("grid gap-3", isTrueFalse && "sm:grid-cols-2")}>
+        <div className={cn("grid gap-2", isTrueFalse && "@xs:grid-cols-2")}>
           {question.options.map((option, i) => {
             const selected = answers[question.id] === option.id;
             return (
               <label
                 key={option.id}
                 className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                  "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
                   selected
                     ? "border-gray-1000 bg-gray-200"
                     : "border-gray-400 hover:border-gray-500 hover:bg-gray-100",
-                  isTrueFalse && "justify-center py-6 text-base font-medium",
+                  isTrueFalse && "justify-center py-4 text-base font-medium",
                 )}
               >
                 <input
@@ -209,7 +209,7 @@ export function QuizGame({ activity }: Props) {
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-400 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-400 pt-4">
         <Button variant="ghost" onClick={() => go(index - 1)} disabled={index === 0 || pending}>
           <ArrowLeft aria-hidden="true" />
           Anterior
@@ -226,7 +226,7 @@ export function QuizGame({ activity }: Props) {
         )}
       </div>
       {isLast && !allAnswered ? (
-        <p className="-mt-3 text-right text-[13px] text-gray-900">
+        <p className="-mt-2 text-right text-[13px] text-gray-900">
           Responde todas las preguntas para comprobar.
         </p>
       ) : null}

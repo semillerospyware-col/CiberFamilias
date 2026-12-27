@@ -7,7 +7,8 @@ Base de datos relacional en PostgreSQL 17 (Supabase), esquema `public`. Todos lo
 | `0001_esquema.sql` | tipos enumerados, tablas, restricciones explícitas (`pk_`, `fk_`, `uq_`, `ck_`), índices (`idx_`) y triggers de esquema |
 | `0002_funciones.sql` | triggers de negocio, funciones de calificación y del tablero docente, vista de progreso |
 | `0003_seguridad.sql` | RLS, políticas en español, privilegios por columna y permisos de ejecución |
-| `../seed/seed.sql` | contenido: 2 rutas, 19 módulos, 21 lecciones, 18 actividades, 49 preguntas |
+| `0004_datos_perfil.sql` | `cargo`, `especialidad` y `meta_futura` en `perfiles`; se puede aplicar sobre una base ya creada sin borrarla |
+| `../seed/seed.sql` | contenido: 2 rutas, 19 módulos, 27 lecciones, 25 actividades, 120 preguntas (la Ruta Estudiantes se basa en el material del Semillero Spyware en Google Classroom; ver `docs/contenido-classroom/`) |
 
 ## Convención de nombres de restricciones e índices
 
@@ -51,6 +52,9 @@ erDiagram
         text nombre_completo "ck_perfiles_nombre_completo"
         rol_usuario rol "estudiante, acudiente, docente, administrador"
         smallint grado "ck_perfiles_grado: 10 u 11"
+        text cargo "docentes, ck_perfiles_cargo"
+        text especialidad "docentes, ck_perfiles_especialidad"
+        text meta_futura "estudiantes, ck_perfiles_meta_futura"
         timestamptz creado_en
         timestamptz actualizado_en
     }
@@ -161,7 +165,7 @@ Todas las claves foráneas borran en cascada (`on delete cascade`), salvo `fk_cu
 
 | Tabla | Clave primaria (`pk_`) | Claves foráneas (`fk_`) y únicas (`uq_`) | Verificaciones (`ck_`) e índices (`idx_`) |
 | --- | --- | --- | --- |
-| `perfiles` | `pk_perfiles (id)` | `fk_perfiles_id (id → auth.users.id)` | `ck_perfiles_nombre_completo`, `ck_perfiles_grado` (`10, 11`), `idx_perfiles_rol` |
+| `perfiles` | `pk_perfiles (id)` | `fk_perfiles_id (id → auth.users.id)` | `ck_perfiles_nombre_completo`, `ck_perfiles_grado` (`10, 11`), `ck_perfiles_cargo` y `ck_perfiles_especialidad` (1..80), `ck_perfiles_meta_futura` (1..120), `idx_perfiles_rol` |
 | `aulas` | `pk_aulas (id)` | `fk_aulas_docente_id (docente_id → perfiles.id)`, `uq_aulas_codigo (codigo)` | `ck_aulas_nombre`, `ck_aulas_codigo`, `idx_aulas_docente_id` |
 | `miembros_aula` | `pk_miembros_aula (aula_id, usuario_id)` | `fk_miembros_aula_aula_id`, `fk_miembros_aula_usuario_id` | `idx_miembros_aula_usuario_id` |
 | `cursos` | `pk_cursos (id)` | `fk_cursos_creado_por (creado_por → perfiles.id)`, `uq_cursos_slug (slug)` | `ck_cursos_slug`, `ck_cursos_titulo`, `ck_cursos_posicion`, `idx_cursos_creado_por`, `idx_cursos_audiencia_posicion` |
@@ -194,23 +198,25 @@ Todas las claves foráneas borran en cascada (`on delete cascade`), salvo `fk_cu
 | `enviar_intento_actividad(p_actividad_id, p_respuestas, p_duracion_segundos)` | RPC `security definer` | recibe `{"respuestas":[{"pregunta_id","opcion_id"}],"palabras_encontradas":[...]}`; califica en la base, guarda `intentos_actividad` y `respuestas_intento`, y devuelve `{"intento_id","puntaje","correctas","total","aprobado","retroalimentacion":[{"pregunta_id","correcta","opcion_correcta_id","explicacion"}]}` (ADR-0004) |
 | `calificar_intento(p_intento_id, p_calificacion)` | RPC `security definer` | calificación de 1 a 5 estrellas en `intentos_actividad.calificacion`, solo del dueño del intento |
 | `tablero_resumen()`, `tablero_estadisticas_actividades()`, `tablero_estadisticas_conceptos()`, `tablero_progreso_estudiantes()` | RPC `security definer` | indicadores del panel docente; error `42501` si no cumple `es_docente_o_administrador()` |
-| `es_docente_o_administrador()`, `es_docente_del_aula(p_aula_id)`, `es_miembro_del_aula(p_aula_id)` | apoyo de RLS (`security definer`) | verificación de rol y pertenencia a aulas sin recursión en políticas |
+| `privado.es_docente_o_administrador()`, `privado.es_docente_del_aula(p_aula_id)`, `privado.es_miembro_del_aula(p_aula_id)` | apoyo de RLS (`security definer`, esquema `privado`, no expuesto por PostgREST) | verificación de rol y pertenencia a aulas sin recursión en políticas |
 | `mi_progreso_cursos` | vista (`security_invoker`) | avance del usuario actual por curso inscrito (`curso_id, lecciones_completadas, total_lecciones, porcentaje, curso_slug, curso_titulo`), en 0–100 |
 
 Errores de dominio: `P0002` (no existe), `22023` (datos inválidos), `42501` (sin permiso). El backend los traduce en `server/errors.ts`, y los mappers (`server/mappers/*`) convierten las filas en español a los DTOs en inglés de `domain/types.ts`.
 
 ## Seguridad (RLS)
 
-Las políticas siguen la convención `<tabla>_<accion>[_<alcance>]` en español (p. ej. `cursos_leer_publicados`, `cursos_personal_todo`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
+Las políticas siguen la convención `<tabla>_<accion>[_<alcance>]` en español (p. ej. `cursos_leer_publicados`, `cursos_leer_publicados_o_personal`, `cursos_personal_insertar`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
 
-- **Contenido** (`cursos` → `opciones_pregunta`): `anon` y `authenticated` leen solo cuando `cursos.publicado` es `true`; `es_docente_o_administrador()` ve y edita también los borradores.
+- **Contenido** (`cursos` → `opciones_pregunta`): `anon` y `authenticated` leen solo cuando `cursos.publicado` es `true`; docentes y administradores ven y editan también los borradores. Hay una sola política `SELECT` por rol y el ayudante va como `(select privado.es_docente_o_administrador())`.
 - **`opciones_pregunta.es_correcta`**: sin privilegio de lectura para `anon` ni `authenticated`; `select *` falla y hay que listar las columnas (`id, pregunta_id, posicion, texto`).
-- **Datos personales** (`perfiles`, `inscripciones`, `progreso_lecciones`, `intentos_actividad`, `respuestas_intento`): cada usuario ve y edita solo lo suyo; `es_docente_o_administrador()` lo lee todo.
+- **Datos personales** (`perfiles`, `inscripciones`, `progreso_lecciones`, `intentos_actividad`, `respuestas_intento`): cada usuario ve y edita solo lo suyo; docentes y administradores lo leen todo, incluida `perfiles.meta_futura` (el formulario se lo avisa al estudiante). `progreso_lecciones.completado_en` lo fija siempre la BD (`now()`).
 - **Intentos**: no se pueden insertar directamente en `intentos_actividad` ni `respuestas_intento`, solo mediante `enviar_intento_actividad` (y la valoración con `calificar_intento`).
+- **Objetos nuevos**: sin privilegios por defecto para `anon`/`authenticated` en `public`; cada migración concede lo suyo y activa RLS.
+- **Dueño**: tablas, vistas, funciones y tipos de `public` y `privado` son de `postgres` (lo asigna `supabase/init/zz-ciberfamilias.sh` al final del arranque), para que Studio pueda editarlos.
 
 ## Pruebas
 
-`supabase/tests/01_rls_rpc.sql` cubre el trigger de `perfiles`, la RLS por rol, los privilegios por columna (`es_correcta`), la calificación de los tres tipos de juego (`cuestionario`, `verdadero_falso`, `sopa_letras`), los códigos de error y las funciones `tablero_*`. Corre dentro de una transacción con `ROLLBACK` y no deja datos:
+`supabase/tests/01_rls_rpc.sql` cubre el trigger de `perfiles`, la RLS por rol, los privilegios por columna (`es_correcta`), la calificación de los tres tipos de juego (`cuestionario`, `verdadero_falso`, `sopa_letras`), los códigos de error, las funciones `tablero_*` y el endurecimiento (dueños, privilegios por defecto, políticas sin duplicados y `completado_en` no editable). Corre dentro de una transacción con `ROLLBACK` y no deja datos:
 
 ```bash
 docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/01_rls_rpc.sql

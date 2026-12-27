@@ -201,7 +201,7 @@ export function WordSearchGame({ activity }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-gray-900">
         <span className="inline-flex items-center gap-1.5 font-mono">
           <Timer className="size-4" aria-hidden="true" />
@@ -213,14 +213,15 @@ export function WordSearchGame({ activity }: Props) {
         </span>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_220px]">
+      <div className="grid gap-4 @lg:grid-cols-[minmax(0,1fr)_10rem]">
         <div
           role="grid"
           aria-label={`Sopa de letras de ${grid.size} por ${grid.size}. Usa las flechas para moverte y Enter para elegir la primera y la última letra.`}
-          className="mx-auto grid w-full touch-manipulation select-none gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400"
+          className="mx-auto grid w-full touch-manipulation self-start select-none gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400"
           style={{
             gridTemplateColumns: `repeat(${grid.size}, minmax(0, 1fr))`,
-            maxWidth: `${grid.size * 2.75}rem`,
+            // También se limita por el alto visible, para jugar sin desplazarse en un portátil.
+            maxWidth: `min(${grid.size * 2.75}rem, max(${grid.size * 1.5}rem, 100dvh - 22rem))`,
           }}
           onMouseLeave={() => anchor && setHover(null)}
         >
@@ -270,16 +271,16 @@ export function WordSearchGame({ activity }: Props) {
           ))}
         </div>
 
-        <div className="flex flex-col gap-4">
-          <h4 className="text-sm font-medium">Encuentra estas palabras</h4>
-          <ul className="flex flex-wrap gap-2 lg:flex-col">
+        <div className="flex flex-col gap-2">
+          <h4 className="text-sm font-medium">Palabras por encontrar</h4>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1.5 @lg:flex-col">
             {grid.placements.map((p) => {
               const ok = found.includes(p.word);
               return (
                 <li
                   key={p.word}
                   className={cn(
-                    "inline-flex items-center gap-2 font-mono text-sm",
+                    "inline-flex items-center gap-2 font-mono text-[13px]",
                     ok ? "text-gray-900 line-through decoration-success decoration-2" : "text-gray-1000",
                   )}
                 >
@@ -298,7 +299,7 @@ export function WordSearchGame({ activity }: Props) {
               );
             })}
           </ul>
-          <p className="text-[13px] leading-relaxed text-gray-900">
+          <p className="text-xs leading-snug text-gray-900">
             Haz clic en la primera y en la última letra. Las palabras pueden ir en horizontal, vertical o
             diagonal.
           </p>
@@ -309,7 +310,7 @@ export function WordSearchGame({ activity }: Props) {
         {announce}
       </p>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-400 pt-6">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-400 pt-3">
         <Button onClick={() => submit(found)} disabled={pending}>
           <Flag aria-hidden="true" />
           {pending ? "Enviando…" : "Terminar"}

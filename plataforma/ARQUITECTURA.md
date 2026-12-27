@@ -119,7 +119,7 @@ Tablas (todas con `id uuid not null default gen_random_uuid()` salvo `perfiles` 
 
 | Tabla | Columnas y restricciones clave |
 | --- | --- |
-| `perfiles` | `id uuid` (`pk_perfiles`, `fk_perfiles_id → auth.users(id) on delete cascade`), `nombre_completo text not null` (`ck_perfiles_nombre_completo` 1..120), `rol rol_usuario not null default 'estudiante'`, `grado smallint null` (`ck_perfiles_grado` en `10, 11`), `creado_en`, `actualizado_en` |
+| `perfiles` | `id uuid` (`pk_perfiles`, `fk_perfiles_id → auth.users(id) on delete cascade`), `nombre_completo text not null` (`ck_perfiles_nombre_completo` 1..120), `rol rol_usuario not null default 'estudiante'`, `grado smallint null` (`ck_perfiles_grado` en `10, 11`), `cargo text null` (`ck_perfiles_cargo` 1..80) y `especialidad text null` (`ck_perfiles_especialidad` 1..80) para docentes, `meta_futura text null` (`ck_perfiles_meta_futura` 1..120; qué quiere ser el estudiante), `creado_en`, `actualizado_en` |
 | `aulas` | `id` (`pk_aulas`), `nombre text not null` (`ck_aulas_nombre` 1..120), `codigo char(7) not null default generar_codigo_aula()` (`uq_aulas_codigo`, `ck_aulas_codigo`), `docente_id uuid → perfiles(id) on delete cascade` (`fk_aulas_docente_id`), `creado_en` |
 | `miembros_aula` | `aula_id → aulas(id) on delete cascade` (`fk_miembros_aula_aula_id`), `usuario_id → perfiles(id) on delete cascade` (`fk_miembros_aula_usuario_id`), `unido_en`; `pk_miembros_aula (aula_id, usuario_id)` |
 | `cursos` | `id` (`pk_cursos`), `slug text` (`uq_cursos_slug`, `ck_cursos_slug`), `titulo` (`ck_cursos_titulo`), `resumen default ''`, `descripcion default ''`, `audiencia audiencia_curso`, `posicion int default 1` (`ck_cursos_posicion >= 1`), `publicado bool default true`, `creado_por → perfiles(id) on delete set null` (`fk_cursos_creado_por`), `creado_en`, `actualizado_en` |
@@ -139,8 +139,8 @@ Funciones, vista y triggers (contrato con el backend):
 
 | Objeto | Firma | Descripción |
 | --- | --- | --- |
-| `es_docente_o_administrador()` | `returns boolean` (`security definer`) | `true` si `auth.uid()` tiene `rol` en `('docente', 'administrador')` en `perfiles` |
-| `es_docente_del_aula(p_aula_id uuid)`, `es_miembro_del_aula(p_aula_id uuid)` | `returns boolean` (`security definer`) | ayudantes de RLS para `aulas` y `miembros_aula` sin recursión entre políticas |
+| `privado.es_docente_o_administrador()` | `returns boolean` (`security definer`, esquema `privado`: no es RPC) | `true` si `auth.uid()` tiene `rol` en `('docente', 'administrador')` en `perfiles` |
+| `privado.es_docente_del_aula(p_aula_id uuid)`, `privado.es_miembro_del_aula(p_aula_id uuid)` | `returns boolean` (`security definer`, esquema `privado`) | ayudantes de RLS para `aulas` y `miembros_aula` sin recursión entre políticas |
 | `generar_codigo_aula()` | `returns char(7)` | genera un código alfanumérico de 7 caracteres (sin `0/O/1/I`) por defecto en `aulas.codigo` |
 | `normalizar_palabra(p_palabra text)` | `returns text` (`immutable`) | normaliza palabras de sopa de letras (mayúsculas, sin espacios, guiones ni tildes) |
 | `crear_perfil_nuevo_usuario()` (trigger `trg_auth_usuario_creado`) | `after insert on auth.users` | crea fila en `perfiles` leyendo `nombre_completo`, `grado` y `rol` desde `raw_user_meta_data` (solo acepta `estudiante` o `acudiente`; cualquier otro valor → `estudiante`) |
@@ -154,15 +154,18 @@ Funciones, vista y triggers (contrato con el backend):
 | `tablero_resumen()` | `returns table(estudiantes int, acudientes int, activos_ultimos_7d int, progreso_promedio numeric, puntaje_promedio numeric)` | solo `es_docente_o_administrador()` |
 | `tablero_estadisticas_actividades()` | `returns table(actividad_id uuid, titulo text, curso_titulo text, tipo tipo_actividad, intentos int, puntaje_promedio numeric, calificacion_promedio numeric)` | solo `es_docente_o_administrador()` |
 | `tablero_estadisticas_conceptos()` | `returns table(concepto text, respuestas int, tasa_error numeric)` | solo `es_docente_o_administrador()`; `tasa_error` en 0..1 |
-| `tablero_progreso_estudiantes()` | `returns table(usuario_id uuid, nombre_completo text, rol rol_usuario, grado smallint, lecciones_completadas int, total_lecciones int, porcentaje numeric, ultima_actividad_en timestamptz)` | solo `es_docente_o_administrador()` |
+| `tablero_progreso_estudiantes()` | `returns table(usuario_id uuid, nombre_completo text, rol rol_usuario, grado smallint, lecciones_completadas int, total_lecciones int, porcentaje numeric, ultima_actividad_en timestamptz, meta_futura text)` | solo `es_docente_o_administrador()` |
 
-RLS (activado en todas las tablas; políticas con convención `<tabla>_<accion>[_<alcance>]` en español, p. ej. `cursos_leer_publicados`, `cursos_personal_todo`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
+RLS (activado en todas las tablas; políticas con convención `<tabla>_<accion>[_<alcance>]` en español, p. ej. `cursos_leer_publicados` (anon), `cursos_leer_publicados_o_personal` (authenticated), `cursos_personal_insertar`/`_actualizar`/`_eliminar`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
 
-- Contenido (`cursos`, `modulos`, `lecciones`, `actividades`, `preguntas`, `opciones_pregunta`): lectura para cualquiera si `cursos.publicado` es `true`; escritura solo `es_docente_o_administrador()`. En `opciones_pregunta`, `es_correcta` no tiene privilegio `SELECT` para `anon` ni `authenticated`.
-- `perfiles`: cada usuario lee y actualiza el suyo (`nombre_completo`, `grado`, sin poder cambiar `rol`); docentes y administradores leen todos.
-- `inscripciones`, `progreso_lecciones`: cada usuario lee e inserta lo suyo; docentes y administradores leen todo.
+- Contenido (`cursos`, `modulos`, `lecciones`, `actividades`, `preguntas`, `opciones_pregunta`): lectura para cualquiera si `cursos.publicado` es `true`; docentes y administradores ven también los borradores y son los únicos que escriben. Una sola política `SELECT` por rol, y el ayudante va envuelto en `(select privado.es_docente_o_administrador())` para evaluarse una vez por consulta. En `opciones_pregunta`, `es_correcta` no tiene privilegio `SELECT` para `anon` ni `authenticated`.
+- `perfiles`: cada usuario lee y actualiza el suyo (`nombre_completo`, `grado`, `cargo`, `especialidad`, `meta_futura`, sin poder cambiar `rol`); docentes y administradores leen todos.
+- `inscripciones`, `progreso_lecciones`: cada usuario lee e inserta lo suyo; docentes y administradores leen todo. `progreso_lecciones.completado_en` no se puede enviar desde el cliente: siempre es `now()`.
 - `intentos_actividad`, `respuestas_intento`: cada usuario lee lo suyo y docentes/administradores leen todo; las escrituras solo se hacen mediante `enviar_intento_actividad` y `calificar_intento`.
-- `aulas` / `miembros_aula`: el docente gestiona las suyas (`es_docente_del_aula`); el miembro ve las suyas (`es_miembro_del_aula`).
+- `aulas` / `miembros_aula`: el docente gestiona las suyas (`privado.es_docente_del_aula`); el miembro ve las suyas (`privado.es_miembro_del_aula`).
+- Privilegios por defecto: `0003_seguridad.sql` quita los que la imagen de Supabase concede a `anon`/`authenticated` sobre objetos nuevos de `public`, y el `EXECUTE` a `PUBLIC` en funciones nuevas de `postgres`. Toda tabla o función nueva nace cerrada: cada migración debe activar RLS y conceder explícitamente lo necesario (y revocar `EXECUTE` a `public` si corre como `supabase_admin`).
+- Dueño de los objetos: las migraciones corren como `supabase_admin`, pero al final `supabase/init/zz-ciberfamilias.sh` pasa tablas, vistas, funciones y tipos de `public` y `privado` a `postgres`, el usuario de Studio y postgres-meta (`postgres` tiene `BYPASSRLS`).
+- GoTrue exige contraseñas de al menos 8 caracteres (`GOTRUE_PASSWORD_MIN_LENGTH`), igual que la validación de la app. `ENABLE_EMAIL_AUTOCONFIRM=true` es solo para desarrollo.
 
 Usuarios demo (los crea `seed-users.sh` enviando `nombre_completo`, `rol` y `grado` en `raw_user_meta_data`):
 
@@ -197,6 +200,7 @@ Casos de uso que solo invocan las Server Actions (no los llama la UI directament
 | --- | --- | --- |
 | `@/server/services/auth` | `signInWithPassword`, `signUpWithPassword`, `signOut` | autenticación con GoTrue; límite por IP y por correo; traduce errores a `DomainError` |
 | `@/server/services/progress` | `enrollInCourse`, `completeLesson` | inscripción idempotente; completar comprueba que la lección pertenece al curso |
+| `@/server/services/profile` | `updateMyProfile` | actualiza el perfil propio (límite 10/min); lee el rol de la BD y solo guarda sus campos: estudiante → `grade`, `futureGoal`; docente/admin → `position`, `specialty` |
 | `@/server/services/activities` | `submitAttempt`, `rateMyAttempt` | envío al RPC `enviar_intento_actividad` (límite 20/min por usuario) y calificación 1–5 (`calificar_intento`) |
 
 Server Actions (`'use server'`, compatibles con `useActionState` cuando reciben `FormData`):
@@ -205,6 +209,7 @@ Server Actions (`'use server'`, compatibles con `useActionState` cuando reciben 
 | --- | --- | --- |
 | `@/server/actions/auth` | `signInAction` | `(prev: ActionResult<null> \| null, form: FormData) => Promise<ActionResult<null>>` — campos `email`, `password`, `next?`; redirige al terminar |
 | `@/server/actions/auth` | `signUpAction` | igual, campos `fullName`, `email`, `password`, `role` (`student`\|`guardian`), `grade?` |
+| `@/server/actions/profile` | `updateProfileAction` | igual, campos `fullName`, `grade?`, `position?`, `specialty?`, `futureGoal?`; no redirige |
 | `@/server/actions/auth` | `signOutAction` | `() => Promise<void>` |
 | `@/server/actions/courses` | `enrollAction` | `(courseId: string, courseSlug: string) => Promise<ActionResult<null>>` |
 | `@/server/actions/courses` | `completeLessonAction` | `(lessonId: string, courseSlug: string, lessonSlug: string) => Promise<ActionResult<null>>` |
