@@ -34,17 +34,21 @@ Semántica de pasos: 100 fondo, 200 fondo hover, 300 fondo activo, 400 borde, 50
 
 | Uso | Tamaño | Peso | Tracking | Interlineado |
 | --- | --- | --- | --- | --- |
-| Hero h1 | 64px (48px móvil) | 600 | -0.04em | 1.0 |
-| h2 | 40px | 600 | -0.03em | 1.1 |
-| h3 | 24px | 600 | -0.02em | 1.3 |
+| Hero h1 | 56px (40px móvil) | 600 | -0.04em | 1.05 |
+| h2 de portada | 32px (26px móvil) | 600 | -0.03em | 1.15 |
+| h1 de vistas de trabajo (`text-title`) | 24px | 600 | -0.03em | 1.2 |
+| Subtítulo | 18px | 600 | -0.02em | 1.3 |
 | Cuerpo | 16px | 400 | 0 | 1.5 |
 | Pequeño / etiqueta | 13–14px | 400–500 | 0 | 1.4 |
 | Mono | 13–14px Geist Mono | 400 | 0 | 1.5 |
 
 ## Layout
 
-- Ancho máximo 1200px, márgenes 24 / 32 / 48 px (móvil / tablet / escritorio).
-- Secciones separadas 96–128px.
+- Referencia: un portátil de 1366×768, con unos 650px de alto útil. Se prioriza aprovechar la pantalla.
+- Ancho máximo 1440px, márgenes 16 / 24 / 32 px (móvil / tablet / escritorio).
+- Secciones de portada separadas 80–96px; bloques de las vistas de trabajo, 12–24px.
+- **Panel docente:** en escritorio cabe entero en la pantalla (`h-app`). Cada bloque es un `Panel` con título fijo, desplazamiento propio y cabecera de tabla fija.
+- **Lección:** en escritorio, lectura a la izquierda y actividad fija a la derecha; en móvil, una columna.
 - Hero con cuadrícula de guías de 1px (gray-400, discontinuas) y cruces «+» de 12px en las esquinas (dos líneas de 1px en gray-500), `aria-hidden`.
 
 ## Radios
@@ -56,9 +60,9 @@ Botones e inputs 6px · tarjetas, menús y modales 12px · pantalla completa 16p
 - **Botón primario:** fondo gray-1000, texto background, alto 40px, padding 0 16px, radio 6px, 14px/500; hover un paso más tenue.
 - **Botón secundario:** transparente, borde 1px gray-400, texto gray-1000; hover fondo gray-200 y borde gray-500.
 - **Caja de comando** (como `npx create-next-app@latest`): fondo gray-100, borde gray-400, radio 6px, padding 12px 16px, Geist Mono 14px, botón copiar de 28px a la derecha.
-- **Tarjeta:** fondo gray-100 o background, borde gray-400, radio 12px, padding 24px; hover borde gray-500 y fondo gray-200 (200ms).
-- **Navbar:** 64px, sticky, fondo con 80 % de opacidad + `backdrop-blur` 12px, borde inferior gray-400, enlaces 14px/500 gray-900 → gray-1000.
-- **Footer:** borde superior gray-400, padding 48px 0, enlaces 14px gray-900.
+- **Tarjeta:** fondo gray-100 o background, borde gray-400, radio 12px, padding 16px; hover borde gray-500 y fondo gray-200 (200ms).
+- **Navbar:** 56px (`--header-h`), sticky, fondo con 80 % de opacidad + `backdrop-blur` 12px, borde inferior gray-400, enlaces 14px/500 gray-900 → gray-1000.
+- **Footer:** borde superior gray-400, alto 48px en escritorio (`--footer-h`), enlaces 13px gray-900.
 - **Badge:** alto 24px, padding 0 8px, pill, fondo gray-200, borde gray-400, 12px/500.
 - **Código:** fondo gray-100, borde gray-400, radio 8px, padding 16px, Geist Mono 13px.
 

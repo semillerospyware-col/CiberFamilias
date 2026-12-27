@@ -9,15 +9,17 @@ import { ConceptChart } from "@/components/dashboard/concept-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { StudentTable } from "@/components/dashboard/student-table";
 import { Container } from "@/components/ui/container";
+import { Panel } from "@/components/ui/panel";
 import { PageHeader } from "@/components/page-header";
 import { ListSkeleton, PageHeaderSkeleton } from "@/components/skeletons";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Dashboard docente" };
 
+/** En escritorio todo el panel cabe en la pantalla: cada bloque se desplaza por dentro. */
 export default function TeacherDashboardPage() {
   return (
-    <Container className="py-12 md:py-16">
+    <Container className="flex flex-col py-3 lg:h-app lg:min-h-[500px]">
       <Suspense fallback={<DashboardSkeleton />}>
         <DashboardView />
       </Suspense>
@@ -28,40 +30,19 @@ export default function TeacherDashboardPage() {
 function DashboardSkeleton() {
   return (
     <LoadingRegion label="Cargando dashboard…">
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-3">
         <PageHeaderSkeleton />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-px sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} className="h-11" />
           ))}
         </div>
-        <ListSkeleton rows={5} />
+        <div className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
+          <ListSkeleton rows={6} />
+          <ListSkeleton rows={6} />
+        </div>
       </div>
     </LoadingRegion>
-  );
-}
-
-function Section({
-  id,
-  title,
-  description,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h2 id={id} className="text-subheading">
-          {title}
-        </h2>
-        <p className="text-sm text-gray-900">{description}</p>
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -71,15 +52,15 @@ async function DashboardView() {
   const { overview, activities, concepts, students } = await getDashboard();
 
   return (
-    <div className="flex flex-col gap-14">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <PageHeader
         eyebrow="Dashboard docente"
         title="Seguimiento del curso"
-        description={`Hola, ${user.fullName}. Aquí ves el avance, los puntajes y las falencias de tus estudiantes y sus familias.`}
+        description={`Hola, ${user.fullName}. Avance, puntajes y falencias de tus estudiantes y sus familias.`}
       />
 
-      <section aria-label="Indicadores clave">
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400 lg:grid-cols-5">
+      <section aria-label="Indicadores clave" className="shrink-0">
+        <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400 sm:grid-cols-2 lg:grid-cols-5 sm:max-lg:[&>:last-child]:col-span-2">
           <StatCard icon={GraduationCap} label="Estudiantes" value={String(overview.students)} />
           <StatCard icon={Users} label="Padres y cuidadores" value={String(overview.guardians)} />
           <StatCard
@@ -91,44 +72,50 @@ async function DashboardView() {
           <StatCard
             icon={TrendingUp}
             label="Avance promedio"
-            value={`${Math.round(overview.avgProgress)} %`}
+            value={`${Math.round(overview.avgProgress)}`}
+            suffix=" %"
           />
           <StatCard
             icon={ChartColumn}
             label="Puntaje promedio"
             value={`${Math.round(overview.avgScore)}`}
-            hint="Sobre 100"
+            suffix="/100"
           />
         </dl>
       </section>
 
-      <div className="grid gap-14 xl:grid-cols-[3fr_2fr]">
-        <Section
+      <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[1.15fr_1fr] lg:grid-rows-[minmax(0,1fr)]">
+        <Panel
           id="por-actividad"
           title="Puntaje y calificación por actividad"
-          description="Dónde se sacan más puntos y qué juegos les gustan más. Calificaciones menores a 2,5 estrellas se marcan para rediseño."
+          description="Menos de 2,5 estrellas: para rediseñar"
         >
           <ActivityTable activities={activities} />
-        </Section>
+        </Panel>
 
-        <Section
-          id="falencias"
-          title="Falencias por concepto"
-          description="Tasa de error por concepto en todas las preguntas respondidas."
-        >
-          <ConceptChart concepts={concepts} />
-        </Section>
+        <div className="flex min-h-0 min-w-0 flex-col gap-3">
+          <Panel
+            id="por-estudiante"
+            title="Progreso por estudiante"
+            description="Lecciones completadas de los cursos inscritos"
+            className="lg:flex-[2]"
+          >
+            <Suspense fallback={<ListSkeleton rows={5} />}>
+              <StudentTable students={students} />
+            </Suspense>
+          </Panel>
+
+          {/* Sin respuestas todavía, el panel se encoge y le deja el alto a los estudiantes. */}
+          <Panel
+            id="falencias"
+            title="Falencias por concepto"
+            description="Tasa de error en las preguntas respondidas"
+            className={concepts.length > 0 ? "lg:flex-1" : "lg:shrink-0"}
+          >
+            <ConceptChart concepts={concepts} />
+          </Panel>
+        </div>
       </div>
-
-      <Section
-        id="por-estudiante"
-        title="Progreso por estudiante"
-        description="Lecciones completadas sobre el total de los cursos inscritos y días desde la última actividad."
-      >
-        <Suspense fallback={<ListSkeleton rows={5} />}>
-          <StudentTable students={students} />
-        </Suspense>
-      </Section>
     </div>
   );
 }

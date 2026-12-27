@@ -13,17 +13,17 @@ import { isStaff } from "@/lib/utils";
 const navLinkClasses =
   "rounded-md px-3 py-2 text-sm font-medium text-gray-900 transition-colors duration-150 hover:text-gray-1000";
 
-/** Navbar sticky translúcida con desenfoque (64 px). */
+/** Navbar sticky translúcida con desenfoque (56 px). */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-400 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 h-(--header-h) border-b border-gray-400 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-gray-1000 focus:px-3 focus:py-2 focus:text-sm focus:text-background"
       >
         Saltar al contenido
       </a>
-      <Container className="flex h-16 items-center gap-2">
+      <Container className="flex h-full items-center gap-2">
         <Link
           href="/"
           className="mr-2 flex items-center gap-2 rounded-md text-[15px] font-semibold tracking-[-0.02em] text-gray-1000"

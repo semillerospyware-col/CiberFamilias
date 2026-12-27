@@ -180,17 +180,17 @@ export function Markdown({ source, className }: { source: string; className?: st
   const blocks = parseBlocks(source);
 
   return (
-    <div className={cn("flex flex-col gap-5 text-base leading-7 text-gray-1000", className)}>
+    <div className={cn("flex flex-col gap-3 text-[15px] leading-relaxed text-gray-1000", className)}>
       {blocks.map((block, idx) => {
         const key = `b${idx}`;
         switch (block.kind) {
           case "heading":
             return block.level === 2 ? (
-              <h2 key={key} className="mt-6 text-2xl font-semibold tracking-[-0.02em] first:mt-0">
+              <h2 key={key} className="mt-3 text-lg font-semibold tracking-[-0.02em] first:mt-0">
                 {renderInline(block.text, key)}
               </h2>
             ) : (
-              <h3 key={key} className="mt-4 text-lg font-semibold tracking-[-0.01em] first:mt-0">
+              <h3 key={key} className="mt-2 text-base font-semibold tracking-[-0.01em] first:mt-0">
                 {renderInline(block.text, key)}
               </h3>
             );
@@ -202,7 +202,7 @@ export function Markdown({ source, className }: { source: string; className?: st
             );
           case "ul":
             return (
-              <ul key={key} className="flex list-disc flex-col gap-2 pl-6 marker:text-gray-700">
+              <ul key={key} className="flex list-disc flex-col gap-1 pl-5 marker:text-gray-700">
                 {block.items.map((item, j) => (
                   <li key={j}>{renderInline(item, `${key}-${j}`)}</li>
                 ))}
@@ -213,7 +213,7 @@ export function Markdown({ source, className }: { source: string; className?: st
               <ol
                 key={key}
                 start={block.start}
-                className="flex list-decimal flex-col gap-2 pl-6 marker:font-mono marker:text-sm marker:text-gray-900"
+                className="flex list-decimal flex-col gap-1 pl-5 marker:font-mono marker:text-sm marker:text-gray-900"
               >
                 {block.items.map((item, j) => (
                   <li key={j}>{renderInline(item, `${key}-${j}`)}</li>
@@ -230,7 +230,7 @@ export function Markdown({ source, className }: { source: string; className?: st
             return (
               <pre
                 key={key}
-                className="overflow-x-auto rounded-lg border border-gray-400 bg-gray-100 p-4 font-mono text-[13px] leading-6"
+                className="overflow-x-auto rounded-lg border border-gray-400 bg-gray-100 p-3 font-mono text-[13px] leading-6"
               >
                 <code>{block.text}</code>
               </pre>

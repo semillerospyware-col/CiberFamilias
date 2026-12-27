@@ -52,21 +52,21 @@ function Hero() {
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden border-b border-gray-400">
       <GridBackground />
-      <Container className="relative py-12 md:py-28">
-        <GuideFrame className="bg-background/60 px-5 py-12 backdrop-blur-[1px] sm:px-8 md:px-12 md:py-20">
-          <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-            <p className="mb-8 inline-flex h-8 items-center gap-2 rounded-full border border-gray-400 bg-gray-100 px-3 font-mono text-[13px] text-gray-900">
+      <Container className="relative py-6 md:py-8">
+        <GuideFrame className="bg-background/60 px-5 py-8 backdrop-blur-[1px] sm:px-8 md:px-12 md:py-9">
+          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+            <p className="mb-4 inline-flex h-8 items-center gap-2 rounded-full border border-gray-400 bg-gray-100 px-3 font-mono text-[13px] text-gray-900">
               <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
               Semillero Spyware
             </p>
             <h1 id="hero-title" className="text-hero text-balance">
               Quién está detrás de CiberFamilias
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-gray-900 md:text-lg">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-pretty text-gray-900 md:text-lg">
               CiberFamilias es un proyecto del Semillero Spyware, investigado, diseñado y programado desde
               cero con una idea: la seguridad en internet se aprende mejor en familia.
             </p>
-            <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+            <div className="mt-6 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
               <ButtonLink href="#equipo" size="lg" className="w-full sm:w-auto">
                 {team.length === 1 ? "Conoce al creador" : "Conoce al equipo"}
               </ButtonLink>
@@ -76,7 +76,7 @@ function Hero() {
             </div>
           </div>
 
-          <dl className="mx-auto mt-14 grid max-w-2xl grid-cols-3 divide-x divide-gray-400 rounded-xl border border-gray-400 bg-background">
+          <dl className="mx-auto mt-6 grid max-w-2xl grid-cols-3 divide-x divide-gray-400 rounded-xl border border-gray-400 bg-background">
             <Stat value={team.length} label={team.length === 1 ? "desarrollador" : "integrantes"} />
             <Stat value={2} label="rutas de aprendizaje" />
             <Stat value={3} label="tipos de juego" />
@@ -89,7 +89,7 @@ function Hero() {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 px-2 py-5 sm:px-4">
+    <div className="flex flex-col items-center gap-1 px-2 py-3 sm:px-4">
       <dt className="order-2 text-center text-[13px] text-gray-900">{label}</dt>
       <dd className="order-1 font-mono text-2xl font-semibold tracking-tight text-gray-1000 sm:text-3xl">
         {value}
@@ -112,7 +112,7 @@ function SectionHeading({
   description: string;
 }) {
   return (
-    <div className="flex max-w-2xl flex-col gap-3">
+    <div className="flex max-w-3xl flex-col gap-2">
       <p className="font-mono text-[13px] tracking-wide text-gray-900 uppercase">{eyebrow}</p>
       <h2 id={id} className="text-heading text-balance">
         {title}
@@ -152,23 +152,23 @@ const principles = [
 
 function MissionSection() {
   return (
-    <section aria-labelledby="mision-title" className="py-24 md:py-32">
-      <Container className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+    <section aria-labelledby="mision-title" className="py-10 md:py-12">
+      <Container className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:gap-10">
         <SectionHeading
           id="mision-title"
           eyebrow="Por qué existe"
           title="Informar antes de que pase algo"
           description="Los estudiantes de grado 10.° y 11.° pasan buena parte del día en redes, y muchas familias no saben cómo acompañarlos. CiberFamilias nace para que unos y otros reconozcan los riesgos y sepan qué hacer, con un lenguaje cercano y sin alarmismo."
         />
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {principles.map(({ icon: Icon, title, description }) => (
             <li key={title}>
-              <Card className="h-full">
-                <span className="mb-4 flex size-9 items-center justify-center rounded-md border border-gray-400 bg-gray-100 text-gray-1000">
+              <Card className="h-full p-4">
+                <span className="mb-2 flex size-8 items-center justify-center rounded-md border border-gray-400 bg-gray-100 text-gray-1000">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <CardTitle className="text-base">{title}</CardTitle>
-                <CardDescription className="mt-2">{description}</CardDescription>
+                <CardDescription className="mt-1">{description}</CardDescription>
               </Card>
             </li>
           ))}
@@ -192,9 +192,9 @@ function TeamSection() {
     <section
       id="equipo"
       aria-labelledby="equipo-title"
-      className="scroll-mt-20 border-y border-gray-400 bg-background-2 py-24 md:py-32"
+      className="scroll-mt-20 border-y border-gray-400 bg-background-2 py-10 md:py-12"
     >
-      <Container className="flex flex-col gap-12">
+      <Container className="flex flex-col gap-6">
         <SectionHeading
           id="equipo-title"
           eyebrow="El equipo"
@@ -251,7 +251,7 @@ function FeaturedMember({ member }: { member: TeamMember }) {
       aria-labelledby="perfil-nombre"
       className="grid overflow-hidden rounded-xl border border-gray-400 bg-background md:grid-cols-[320px_1fr]"
     >
-      <div className="flex flex-col gap-6 border-b border-gray-400 p-6 md:border-r md:border-b-0 md:p-8">
+      <div className="flex flex-col gap-4 border-b border-gray-400 p-5 md:border-r md:border-b-0">
         <span
           aria-hidden="true"
           className="flex size-16 items-center justify-center rounded-full border border-gray-400 bg-gray-200 font-mono text-lg font-medium text-gray-1000"
@@ -302,7 +302,7 @@ function FeaturedMember({ member }: { member: TeamMember }) {
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-8 p-6 md:p-8">
+      <div className="flex flex-col gap-5 p-5">
         <p className="text-base leading-relaxed text-pretty text-gray-1000/90">{member.bio}</p>
         <div className="flex flex-col gap-3">
           <h4 className="font-mono text-[13px] tracking-wide text-gray-900 uppercase">Enfoque</h4>
@@ -311,9 +311,9 @@ function FeaturedMember({ member }: { member: TeamMember }) {
         {member.projects?.length ? (
           <div className="flex flex-col gap-3">
             <h4 className="font-mono text-[13px] tracking-wide text-gray-900 uppercase">Otros proyectos</h4>
-            <ul className="divide-y divide-gray-400 overflow-hidden rounded-xl border border-gray-400">
+            <ul className="grid gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400 xl:grid-cols-3">
               {member.projects.map((project) => (
-                <li key={project.name} className="flex flex-col gap-2 p-4">
+                <li key={project.name} className="flex flex-col gap-1.5 bg-background p-3">
                   {project.href ? (
                     <a
                       href={project.href}
@@ -368,15 +368,15 @@ function MemberCard({ member }: { member: TeamMember }) {
 
 function MilestonesSection() {
   return (
-    <section aria-labelledby="hitos-title" className="py-24 md:py-32">
-      <Container className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+    <section aria-labelledby="hitos-title" className="py-10 md:py-12">
+      <Container className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:gap-10">
         <SectionHeading
           id="hitos-title"
           eyebrow="Recorrido"
           title="Del aula a la plataforma"
           description="Empezamos escuchando a las familias y avanzamos por fases cortas, probando cada idea antes de construirla."
         />
-        <ol className="relative flex flex-col gap-10 border-l border-gray-400 pl-8">
+        <ol className="relative flex flex-col gap-4 border-l border-gray-400 pl-8">
           {milestones.map((milestone, index) => {
             const upcoming = index === milestones.length - 1;
             return (
@@ -432,8 +432,8 @@ const stack = [
 
 function StackSection() {
   return (
-    <section aria-labelledby="stack-title" className="border-t border-gray-400 py-24 md:py-32">
-      <Container className="flex flex-col gap-12">
+    <section aria-labelledby="stack-title" className="border-t border-gray-400 py-10 md:py-12">
+      <Container className="flex flex-col gap-6">
         <SectionHeading
           id="stack-title"
           eyebrow="Cómo lo construimos"
@@ -442,7 +442,7 @@ function StackSection() {
         />
         <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-gray-400 bg-gray-400 sm:grid-cols-2 lg:grid-cols-3">
           {stack.map(({ icon: Icon, name, description }) => (
-            <li key={name} className="flex gap-4 bg-background p-6">
+            <li key={name} className="flex gap-3 bg-background p-4">
               <Icon className="mt-0.5 size-5 shrink-0 text-gray-1000" aria-hidden="true" />
               <div>
                 <p className="font-medium text-gray-1000">{name}</p>
@@ -462,10 +462,10 @@ function JoinCta() {
   return (
     <section
       aria-labelledby="sumate-title"
-      className="relative overflow-hidden border-t border-gray-400 py-24"
+      className="relative overflow-hidden border-t border-gray-400 py-12"
     >
       <GridBackground />
-      <Container className="relative flex flex-col items-center gap-6 text-center">
+      <Container className="relative flex flex-col items-center gap-4 text-center">
         <h2 id="sumate-title" className="text-heading text-balance">
           ¿Quieres sumarte al semillero?
         </h2>

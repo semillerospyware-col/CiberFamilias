@@ -30,8 +30,8 @@ export function RegisterForm() {
   const invalid = (field: string) => (fieldErrors?.[field] ? true : undefined);
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
-      <fieldset className="flex flex-col gap-2">
+    <form action={formAction} className="grid gap-3 sm:grid-cols-2 sm:gap-x-4" noValidate>
+      <fieldset className="flex flex-col gap-2 sm:col-span-2">
         <legend className="mb-2 text-[13px] font-medium">Soy…</legend>
         <div className="grid grid-cols-2 gap-3">
           {roleOptions.map((opt) => {
@@ -40,7 +40,7 @@ export function RegisterForm() {
               <label
                 key={opt.value}
                 className={cn(
-                  "flex cursor-pointer flex-col gap-2 rounded-xl border p-4 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                  "grid cursor-pointer grid-cols-[auto_1fr] items-center gap-x-3 rounded-xl border p-3 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
                   selected
                     ? "border-gray-1000 bg-gray-200"
                     : "border-gray-400 hover:border-gray-500 hover:bg-gray-100",
@@ -54,7 +54,7 @@ export function RegisterForm() {
                   onChange={() => setRole(opt.value)}
                   className="sr-only"
                 />
-                <opt.icon className="size-5" aria-hidden="true" />
+                <opt.icon className="row-span-2 size-5" aria-hidden="true" />
                 <span className="text-sm font-medium">{opt.title}</span>
                 <span className="text-xs text-gray-900">{opt.description}</span>
               </label>
@@ -64,7 +64,7 @@ export function RegisterForm() {
         <FieldError id="role-error" messages={fieldErrors?.role} />
       </fieldset>
 
-      <div className="flex flex-col gap-2">
+      <div className={cn("flex flex-col gap-2", role !== "student" && "sm:col-span-2")}>
         <Label htmlFor="fullName">Nombre completo</Label>
         <Input
           id="fullName"
@@ -130,24 +130,25 @@ export function RegisterForm() {
           aria-invalid={invalid("password")}
           aria-describedby={fieldErrors?.password ? "password-error password-hint" : "password-hint"}
         />
-        <p id="password-hint" className="text-[13px] text-gray-900">
-          Mínimo 8 caracteres. Mejor aún: una frase que solo tú conozcas.
-        </p>
         <FieldError id="password-error" messages={fieldErrors?.password} />
       </div>
 
+      <p id="password-hint" className="-mt-1 text-[13px] text-gray-900 sm:col-span-2">
+        Contraseña: mínimo 8 caracteres. Mejor aún, una frase que solo tú conozcas.
+      </p>
+
       <p
         role="alert"
-        className="rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error empty:hidden"
+        className="rounded-md border border-error/40 bg-error/10 px-3 py-2 text-sm text-error empty:hidden sm:col-span-2"
       >
         {formError ?? ""}
       </p>
 
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" disabled={pending} className="w-full sm:col-span-2">
         {pending ? "Creando cuenta…" : "Crear cuenta"}
       </Button>
 
-      <p className="text-center text-sm text-gray-900">
+      <p className="text-center text-sm text-gray-900 sm:col-span-2">
         ¿Ya tienes cuenta?{" "}
         <Link href="/login" className="font-medium text-gray-1000 underline-offset-4 hover:underline">
           Inicia sesión
