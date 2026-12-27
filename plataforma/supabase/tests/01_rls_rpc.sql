@@ -1,7 +1,9 @@
 -- =============================================================================
 -- 01_rls_rpc.sql — Pruebas de trigger, RLS, privilegios por columna y RPC.
--- Ejecutar con psql sobre una BD migrada y con seed (como postgres):
---   docker exec -i <contenedor> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/01_rls_rpc.sql
+-- Ejecutar con psql sobre una BD migrada y con seed, con los servicios db y auth arriba
+-- (GoTrue reemplaza auth.uid() por la versión que lee request.jwt.claims):
+--   docker compose exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/01_rls_rpc.sql
+-- También funciona con -U postgres (omite la prueba de registro como supabase_auth_admin).
 -- Todo corre en una transacción que termina en ROLLBACK: no deja datos.
 -- Cada prueba imprime "OK: ..." o aborta con "FALLO: ...".
 -- =============================================================================
@@ -115,6 +117,11 @@ do $$ begin
   perform 1 from public.perfiles limit 1;
   raise exception 'FALLO: anon pudo leer perfiles';
 exception when insufficient_privilege then raise notice 'OK: anon no puede leer perfiles';
+end $$;
+do $$ begin
+  perform privado.es_docente_o_administrador();
+  raise exception 'FALLO: anon pudo ejecutar privado.es_docente_o_administrador()';
+exception when insufficient_privilege then raise notice 'OK: anon no puede usar los ayudantes de privado';
 end $$;
 reset role;
 
@@ -264,9 +271,10 @@ end $$;
 
 -- 3h. Inscripción, progreso y finalización del curso
 do $$
-declare v_curso uuid; n int;
+declare v_curso uuid; n int; v_total int;
 begin
   select id into v_curso from public.cursos where slug = 'ruta-estudiantes';
+  select count(*) into v_total from public.lecciones l join public.modulos m on m.id = l.modulo_id where m.curso_id = v_curso;
   insert into public.inscripciones (usuario_id, curso_id) values (current_setting('test.est1')::uuid, v_curso);
   begin
     insert into public.inscripciones (usuario_id, curso_id) values (current_setting('test.est2')::uuid, v_curso);
@@ -285,8 +293,8 @@ begin
   if (select completado_en from public.inscripciones where curso_id = v_curso) is not null then
     raise exception 'FALLO: curso marcado completo antes de tiempo';
   end if;
-  if (select porcentaje from public.mi_progreso_cursos where curso_id = v_curso) <> 90 then
-    raise exception 'FALLO: porcentaje esperado 90, obtenido %', (select porcentaje from public.mi_progreso_cursos);
+  if (select porcentaje from public.mi_progreso_cursos where curso_id = v_curso) <> round(100.0 * (v_total - 1) / v_total) then
+    raise exception 'FALLO: porcentaje esperado %, obtenido %', round(100.0 * (v_total - 1) / v_total), (select porcentaje from public.mi_progreso_cursos);
   end if;
 
   insert into public.progreso_lecciones (usuario_id, leccion_id)
@@ -297,7 +305,7 @@ begin
   if (select completado_en from public.inscripciones where curso_id = v_curso) is null then
     raise exception 'FALLO: el trigger no marcó completado_en';
   end if;
-  select count(*) into n from public.mi_progreso_cursos where porcentaje = 100 and lecciones_completadas = 10 and total_lecciones = 10;
+  select count(*) into n from public.mi_progreso_cursos where porcentaje = 100 and lecciones_completadas = v_total and total_lecciones = v_total;
   if n <> 1 then raise exception 'FALLO: mi_progreso_cursos no refleja 100 %%'; end if;
 
   -- completar una lección de otro curso inscribe automáticamente
@@ -319,6 +327,24 @@ do $$ begin
   perform * from public.tablero_progreso_estudiantes();
   raise exception 'FALLO: el estudiante vio tablero_progreso_estudiantes';
 exception when insufficient_privilege then raise notice 'OK: tablero_progreso_estudiantes() → 42501 para estudiante';
+end $$;
+
+-- 3j. No puede fijar completado_en (siempre lo pone el default now())
+do $$ begin
+  insert into public.progreso_lecciones (usuario_id, leccion_id, completado_en)
+  values (current_setting('test.est1')::uuid, (select id from public.lecciones limit 1), now() + interval '1 day');
+  raise exception 'FALLO: el estudiante pudo fijar completado_en';
+exception when insufficient_privilege then raise notice 'OK: completado_en no se puede fijar desde el cliente';
+end $$;
+
+-- 3k. Los ayudantes de RLS no están en public (no se exponen como RPC)
+do $$ begin
+  if to_regprocedure('public.es_docente_o_administrador()') is not null
+     or to_regprocedure('public.es_docente_del_aula(uuid)') is not null
+     or to_regprocedure('public.es_miembro_del_aula(uuid)') is not null then
+    raise exception 'FALLO: hay ayudantes de RLS expuestos en public';
+  end if;
+  raise notice 'OK: ayudantes de RLS solo en el esquema privado';
 end $$;
 reset role;
 
@@ -362,22 +388,35 @@ begin
   select count(*) into n from public.tablero_resumen();
   if n <> 1 then raise exception 'FALLO: tablero_resumen debe devolver una fila'; end if;
   select count(*) into n from public.tablero_estadisticas_actividades();
-  if n <> 18 then raise exception 'FALLO: tablero_estadisticas_actividades devolvió % filas', n; end if;
+  if n <> (select count(*) from public.actividades) then
+    raise exception 'FALLO: tablero_estadisticas_actividades devolvió % filas de %', n, (select count(*) from public.actividades);
+  end if;
   if (select intentos from public.tablero_estadisticas_actividades() where titulo = 'Sopa de letras: huella digital') <> 2 then
     raise exception 'FALLO: conteo de intentos por actividad';
   end if;
   if (select calificacion_promedio from public.tablero_estadisticas_actividades() where titulo = 'Cazador de phishing') <> 4 then
     raise exception 'FALLO: calificacion_promedio';
   end if;
-  if not exists (select 1 from public.tablero_estadisticas_conceptos() where concepto = 'phishing' and respuestas = 3 and tasa_error between 0 and 1) then
+  -- cada concepto del «Cazador de phishing» debe sumar tantas respuestas como preguntas suyas respondió est1 en 3a (las 4)
+  if exists (select 1 from (select concepto, count(*) as n from public.preguntas
+                            where actividad_id = current_setting('test.cuestionario_id')::uuid group by concepto) e
+             left join public.tablero_estadisticas_conceptos() t using (concepto)
+             where t.respuestas is distinct from e.n::int or not (t.tasa_error between 0 and 1)) then
     raise exception 'FALLO: tablero_estadisticas_conceptos: %', (select json_agg(t) from public.tablero_estadisticas_conceptos() t);
   end if;
   select count(*) into n from public.tablero_progreso_estudiantes();
   if n <> 4 + current_setting('test.base_estudiantes')::int + current_setting('test.base_acudientes')::int then
     raise exception 'FALLO: tablero_progreso_estudiantes devolvió % filas', n; end if;
   if not exists (select 1 from public.tablero_progreso_estudiantes()
-                 where usuario_id = current_setting('test.est1')::uuid and lecciones_completadas = 11
-                   and total_lecciones = 21 and ultima_actividad_en is not null) then
+                 where usuario_id = current_setting('test.est1')::uuid
+                   -- est1 completó toda la Ruta Estudiantes y una lección de la Ruta Padres (se inscribió en ambas)
+                   and lecciones_completadas = (select count(*) from public.progreso_lecciones
+                                                where usuario_id = current_setting('test.est1')::uuid)
+                   and total_lecciones = (select count(*) from public.lecciones l
+                                          join public.modulos m on m.id = l.modulo_id
+                                          join public.inscripciones i on i.curso_id = m.curso_id
+                                          where i.usuario_id = current_setting('test.est1')::uuid)
+                   and ultima_actividad_en is not null) then
     raise exception 'FALLO: progreso de est1 en tablero: %', (select json_agg(t) from public.tablero_progreso_estudiantes() t);
   end if;
   if (select count(*) from public.intentos_actividad) < 4 then raise exception 'FALLO: docente no ve todos los intentos'; end if;
@@ -415,6 +454,100 @@ begin
    where c.slug = 'ruta-padres' and m.posicion = 2;
   insert into public.lecciones (modulo_id, posicion, slug, titulo) values (v_mod_padres, 9, 'bienvenida', 'Mismo slug, otro curso');
   raise notice 'OK: slug de lección único por curso (repetible entre cursos)';
+end $$;
+
+-- -----------------------------------------------------------------------------
+-- 7. Endurecimiento: dueños, privilegios por defecto y políticas
+-- -----------------------------------------------------------------------------
+do $$ begin
+  if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname in ('public', 'privado') and c.relkind in ('r', 'v', 'm')
+               and c.relowner <> 'postgres'::regrole)
+     or exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname in ('public', 'privado') and p.proowner <> 'postgres'::regrole) then
+    raise exception 'FALLO: hay objetos de public/privado que no son de postgres (Studio no podría editarlos)';
+  end if;
+  raise notice 'OK: tablas, vistas y funciones de public/privado son de postgres';
+end $$;
+
+do $$ begin
+  if exists (select 1 from pg_default_acl d join pg_namespace n on n.oid = d.defaclnamespace
+             where n.nspname = 'public' and d.defaclacl::text ~ '(^|[{,])(anon|authenticated)=') then
+    raise exception 'FALLO: quedan privilegios por defecto para anon/authenticated en public';
+  end if;
+  raise notice 'OK: sin privilegios por defecto para anon/authenticated en public';
+end $$;
+
+-- Funciones: anon no ejecuta ninguna; authenticated solo las del contrato. Las migraciones
+-- corren como supabase_admin, que conserva EXECUTE a PUBLIC por defecto: esto obliga a revocarlo.
+do $$
+declare v_extra text;
+begin
+  select string_agg(p.oid::regprocedure::text, ', ') into v_extra
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'privado')
+    and (has_function_privilege('anon', p.oid, 'execute')
+         or (has_function_privilege('authenticated', p.oid, 'execute')
+             and p.oid::regprocedure::text not in (
+               'enviar_intento_actividad(uuid,jsonb,integer)', 'calificar_intento(uuid,integer)',
+               'tablero_resumen()', 'tablero_estadisticas_actividades()', 'tablero_estadisticas_conceptos()',
+               'tablero_progreso_estudiantes()', 'generar_codigo_aula()',
+               'privado.es_docente_o_administrador()', 'privado.es_docente_del_aula(uuid)',
+               'privado.es_miembro_del_aula(uuid)')));
+  if v_extra is not null then
+    raise exception 'FALLO: funciones ejecutables de más por anon/authenticated: %', v_extra;
+  end if;
+  raise notice 'OK: anon no ejecuta funciones; authenticated solo las del contrato';
+end $$;
+
+-- Registro real: GoTrue inserta en auth.users como supabase_auth_admin y el trigger (ahora de postgres) crea el perfil
+select pg_has_role(current_user, 'supabase_auth_admin', 'member') as puede_ser_auth \gset
+\if :puede_ser_auth
+set local role supabase_auth_admin;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
+  ('66666666-6666-6666-6666-666666666666', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'registro@prueba.local', '{"nombre_completo":"Registro GoTrue","rol":"docente"}', now(), now());
+reset role;
+do $$ begin
+  if not exists (select 1 from public.perfiles where id = '66666666-6666-6666-6666-666666666666' and rol = 'estudiante') then
+    raise exception 'FALLO: el registro como supabase_auth_admin no creó el perfil (o concedió otro rol)';
+  end if;
+  raise notice 'OK: registro como supabase_auth_admin crea el perfil con rol estudiante';
+end $$;
+\else
+\echo 'AVISO: prueba de registro como supabase_auth_admin omitida (ejecuta como supabase_admin para incluirla)'
+\endif
+
+-- Un objeto nuevo creado por postgres (Studio o una migración futura) nace cerrado
+set local role postgres;
+create table public.prueba_objeto_futuro (id int);
+create function public.prueba_funcion_futura() returns int language sql as 'select 1';
+do $$ begin
+  if has_table_privilege('anon', 'public.prueba_objeto_futuro', 'select')
+     or has_table_privilege('authenticated', 'public.prueba_objeto_futuro', 'insert')
+     or has_function_privilege('anon', 'public.prueba_funcion_futura()', 'execute')
+     or has_function_privilege('authenticated', 'public.prueba_funcion_futura()', 'execute') then
+    raise exception 'FALLO: un objeto nuevo de public nace accesible para anon/authenticated';
+  end if;
+  raise notice 'OK: tablas y funciones nuevas de public nacen sin privilegios para anon/authenticated';
+end $$;
+reset role;
+
+do $$ begin
+  if exists (
+    select 1
+    from pg_policies p, unnest(p.roles) r(rol),
+         lateral unnest(case when p.cmd = 'ALL' then array['SELECT', 'INSERT', 'UPDATE', 'DELETE'] else array[p.cmd] end) a(accion)
+    where p.schemaname = 'public' and p.permissive = 'PERMISSIVE'
+    group by p.tablename, r.rol, a.accion having count(*) > 1) then
+    raise exception 'FALLO: hay políticas permisivas duplicadas para el mismo rol y acción';
+  end if;
+  if exists (select 1 from pg_policies where schemaname = 'public'
+             and (coalesce(qual, '') || coalesce(with_check, '')) ~ 'es_docente_o_administrador\(\)'
+             and (coalesce(qual, '') || coalesce(with_check, '')) !~ 'SELECT privado\.es_docente_o_administrador\(\)') then
+    raise exception 'FALLO: hay políticas que llaman a es_docente_o_administrador() sin (select …)';
+  end if;
+  raise notice 'OK: una política permisiva por rol y acción; ayudante evaluado una vez por consulta';
 end $$;
 
 \echo 'TODAS LAS PRUEBAS PASARON'

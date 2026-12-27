@@ -555,22 +555,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      es_docente_del_aula: {
-        Args: {
-          p_aula_id: string;
-        };
-        Returns: boolean;
-      };
-      es_docente_o_administrador: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
-      es_miembro_del_aula: {
-        Args: {
-          p_aula_id: string;
-        };
-        Returns: boolean;
-      };
       generar_codigo_aula: {
         Args: Record<PropertyKey, never>;
         Returns: string;

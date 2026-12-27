@@ -139,8 +139,8 @@ Funciones, vista y triggers (contrato con el backend):
 
 | Objeto | Firma | Descripción |
 | --- | --- | --- |
-| `es_docente_o_administrador()` | `returns boolean` (`security definer`) | `true` si `auth.uid()` tiene `rol` en `('docente', 'administrador')` en `perfiles` |
-| `es_docente_del_aula(p_aula_id uuid)`, `es_miembro_del_aula(p_aula_id uuid)` | `returns boolean` (`security definer`) | ayudantes de RLS para `aulas` y `miembros_aula` sin recursión entre políticas |
+| `privado.es_docente_o_administrador()` | `returns boolean` (`security definer`, esquema `privado`: no es RPC) | `true` si `auth.uid()` tiene `rol` en `('docente', 'administrador')` en `perfiles` |
+| `privado.es_docente_del_aula(p_aula_id uuid)`, `privado.es_miembro_del_aula(p_aula_id uuid)` | `returns boolean` (`security definer`, esquema `privado`) | ayudantes de RLS para `aulas` y `miembros_aula` sin recursión entre políticas |
 | `generar_codigo_aula()` | `returns char(7)` | genera un código alfanumérico de 7 caracteres (sin `0/O/1/I`) por defecto en `aulas.codigo` |
 | `normalizar_palabra(p_palabra text)` | `returns text` (`immutable`) | normaliza palabras de sopa de letras (mayúsculas, sin espacios, guiones ni tildes) |
 | `crear_perfil_nuevo_usuario()` (trigger `trg_auth_usuario_creado`) | `after insert on auth.users` | crea fila en `perfiles` leyendo `nombre_completo`, `grado` y `rol` desde `raw_user_meta_data` (solo acepta `estudiante` o `acudiente`; cualquier otro valor → `estudiante`) |
@@ -156,13 +156,16 @@ Funciones, vista y triggers (contrato con el backend):
 | `tablero_estadisticas_conceptos()` | `returns table(concepto text, respuestas int, tasa_error numeric)` | solo `es_docente_o_administrador()`; `tasa_error` en 0..1 |
 | `tablero_progreso_estudiantes()` | `returns table(usuario_id uuid, nombre_completo text, rol rol_usuario, grado smallint, lecciones_completadas int, total_lecciones int, porcentaje numeric, ultima_actividad_en timestamptz)` | solo `es_docente_o_administrador()` |
 
-RLS (activado en todas las tablas; políticas con convención `<tabla>_<accion>[_<alcance>]` en español, p. ej. `cursos_leer_publicados`, `cursos_personal_todo`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
+RLS (activado en todas las tablas; políticas con convención `<tabla>_<accion>[_<alcance>]` en español, p. ej. `cursos_leer_publicados` (anon), `cursos_leer_publicados_o_personal` (authenticated), `cursos_personal_insertar`/`_actualizar`/`_eliminar`, `perfiles_leer_propio_o_personal`, `perfiles_actualizar_propio`, `inscripciones_insertar_propia`, `aulas_docente_eliminar`, `miembros_aula_leer`):
 
-- Contenido (`cursos`, `modulos`, `lecciones`, `actividades`, `preguntas`, `opciones_pregunta`): lectura para cualquiera si `cursos.publicado` es `true`; escritura solo `es_docente_o_administrador()`. En `opciones_pregunta`, `es_correcta` no tiene privilegio `SELECT` para `anon` ni `authenticated`.
+- Contenido (`cursos`, `modulos`, `lecciones`, `actividades`, `preguntas`, `opciones_pregunta`): lectura para cualquiera si `cursos.publicado` es `true`; docentes y administradores ven también los borradores y son los únicos que escriben. Una sola política `SELECT` por rol, y el ayudante va envuelto en `(select privado.es_docente_o_administrador())` para evaluarse una vez por consulta. En `opciones_pregunta`, `es_correcta` no tiene privilegio `SELECT` para `anon` ni `authenticated`.
 - `perfiles`: cada usuario lee y actualiza el suyo (`nombre_completo`, `grado`, sin poder cambiar `rol`); docentes y administradores leen todos.
-- `inscripciones`, `progreso_lecciones`: cada usuario lee e inserta lo suyo; docentes y administradores leen todo.
+- `inscripciones`, `progreso_lecciones`: cada usuario lee e inserta lo suyo; docentes y administradores leen todo. `progreso_lecciones.completado_en` no se puede enviar desde el cliente: siempre es `now()`.
 - `intentos_actividad`, `respuestas_intento`: cada usuario lee lo suyo y docentes/administradores leen todo; las escrituras solo se hacen mediante `enviar_intento_actividad` y `calificar_intento`.
-- `aulas` / `miembros_aula`: el docente gestiona las suyas (`es_docente_del_aula`); el miembro ve las suyas (`es_miembro_del_aula`).
+- `aulas` / `miembros_aula`: el docente gestiona las suyas (`privado.es_docente_del_aula`); el miembro ve las suyas (`privado.es_miembro_del_aula`).
+- Privilegios por defecto: `0003_seguridad.sql` quita los que la imagen de Supabase concede a `anon`/`authenticated` sobre objetos nuevos de `public`, y el `EXECUTE` a `PUBLIC` en funciones nuevas de `postgres`. Toda tabla o función nueva nace cerrada: cada migración debe activar RLS y conceder explícitamente lo necesario (y revocar `EXECUTE` a `public` si corre como `supabase_admin`).
+- Dueño de los objetos: las migraciones corren como `supabase_admin`, pero al final `supabase/init/zz-ciberfamilias.sh` pasa tablas, vistas, funciones y tipos de `public` y `privado` a `postgres`, el usuario de Studio y postgres-meta (`postgres` tiene `BYPASSRLS`).
+- GoTrue exige contraseñas de al menos 8 caracteres (`GOTRUE_PASSWORD_MIN_LENGTH`), igual que la validación de la app. `ENABLE_EMAIL_AUTOCONFIRM=true` es solo para desarrollo.
 
 Usuarios demo (los crea `seed-users.sh` enviando `nombre_completo`, `rol` y `grado` en `raw_user_meta_data`):
 

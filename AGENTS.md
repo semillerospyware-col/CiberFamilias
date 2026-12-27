@@ -75,7 +75,8 @@ app/ & components/  ──▶  server/actions/*, server/services/*, domain/types
    - Índices: `idx_<tabla>_<columnas>` (crear índice para toda FK no cubierta por PK/UNIQUE).
    - Triggers: `trg_<tabla>_<accion>`.
 3. **Seguridad y calificación:**
-   - Activar RLS en toda tabla nueva y definir permisos explícitos en `0003_seguridad.sql` (el arranque revoca privilegios por defecto a `anon` y `authenticated`).
+   - Activar RLS en toda tabla nueva y definir permisos explícitos en `0003_seguridad.sql`. Las tablas y funciones nuevas de `public` nacen **sin** privilegios para `anon`/`authenticated` (se quitaron los privilegios por defecto de la imagen); si una migración corre como `supabase_admin`, revoca también `EXECUTE` a `public` en sus funciones.
+   - Los ayudantes de RLS van en el esquema `privado` (no expuesto por PostgREST), no en `public`. En las políticas, envuelve los que no dependen de la fila en `(select …)` y deja una sola política permisiva por rol y acción.
    - Toda función `security definer` debe fijar `set search_path = public, pg_temp`.
    - `opciones_pregunta.es_correcta` **no** tiene permiso `SELECT` para `anon`/`authenticated`: en consultas PostgREST sobre `opciones_pregunta` lista siempre las columnas (`id, pregunta_id, posicion, texto`), nunca `*`.
    - La calificación de juegos ocurre en Postgres mediante `enviar_intento_actividad`, nunca en el navegador.
@@ -120,7 +121,7 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-### Pruebas SQL de RLS y RPC (con `db` arriba, desde `plataforma/`)
+### Pruebas SQL de RLS y RPC (con `db` y `auth` arriba, desde `plataforma/`)
 ```bash
 docker compose exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/01_rls_rpc.sql
 ```
